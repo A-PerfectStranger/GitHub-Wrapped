@@ -1,3 +1,4 @@
+import { nextEdition, highlights, chart, suggestions } from './viz/remix.js';
 import { visualizer, poster } from './viz/orb.js';
 import { mockData } from './viz/stats.js';
 import { publicSummary } from './viz/public.js';
@@ -19,7 +20,31 @@ const params = new URLSearchParams(location.search);
 const valid = /^[a-zA-Z0-9-]{1,39}$/;
 let data, chapter=-1, elapsed=0, last=0, playing=false, sound=true, galaxy, frame;
 let facts, isDemo=false, countFrame, explicitlyPaused=false;
+let edition, featured, recommendations=[], charts;
 const duration=12000;
+function startEdition(){
+  edition=nextEdition((isDemo?'demo:':'profile:')+data.user.login.toLowerCase()+'/'+data.year);
+  featured=highlights(data,facts,edition.turn);
+  recommendations=[];
+  const current=edition;
+  charts??=chart();
+  charts.then(songs=>{
+    if(!songs.length)charts=null;
+    if(current!==edition||chapter<0)return;
+    recommendations=suggestions(songs,current.turn);
+    suggest(chapter);fit();
+  });
+}
+function suggest(index){
+  const link=$('#recommendation'),song=recommendations[index];
+  link.hidden=!song;
+  if(!song){link.removeAttribute('href');return}
+  link.href=song.url;
+  $('#song').textContent=song.title+' · '+song.artist;
+  link.title='Descubrir en Apple Music · '+$('#song').textContent;
+  link.setAttribute('aria-label',link.title);
+}
+$('#recommendation').onclick=()=>{explicitlyPaused=true;play(false)};
 music.volume=.52;
 function setSound(enabled) {
   sound=enabled;
@@ -38,8 +63,8 @@ $('#sound').onclick=()=>{
   if(sound && chapter>=0 && !playing){explicitlyPaused=false;play(true)}
   else if(sound && playing)listen();
 };
-function track(i){
-  const src='./assets/'+score[i].track+'.mp3';
+function track(item){
+  const src='./assets/'+item.track+'.mp3';
   if(music.getAttribute('src')!==src)music.src=src;
   music.currentTime=0;
   if(playing)listen();
@@ -77,9 +102,10 @@ function languages(){
   const value=item=>item.bytes??item.commits;
   const total=data.languages.reduce((sum,item)=>sum+value(item),0);
   const top=data.languages[0];
+  const alternate=edition.turn%2&&data.languages.length>1;
   $('#mix').replaceChildren();
   $('#mix').hidden=!total;
-  $('#language').textContent=total?top.name:'Sin lenguaje';
+  $('#language').textContent=total?(alternate?amount(data.languages.length,'lenguaje'):top.name):'Sin lenguaje';
   const names=[];
   if(total)data.languages.forEach((lang,i)=>{
     const label=lang.name+' '+Math.round(100*value(lang)/total)+'%';
@@ -91,60 +117,67 @@ function languages(){
   $('#basis').textContent=!total?'No se pudo identificar el lenguaje de estos repos.':data.publicSearch?'Según los commits en repos con lenguaje identificado entre los 8 principales.':'Según los bytes de código de tus 8 repos más activos.';
 }
 function render(index){
-  const {commits,pullRequests,issues,newRepos,reviews,merged}=data.totals;
+  const {commits,pullRequests,reviews,merged}=data.totals;
   const id=slides[index].id;
-  const {sampled,top,hour,span,streak}=facts;
+  const {sampled,top,streak}=facts;
+  const {turn}=edition;
+  const alternate=turn%2;
   const team=data.organization;
   const percent=(n,d)=>Math.round(n*100/d)+'%';
   const sampledData=['horario','frase','finde'].includes(id)||(data.publicSearch&&index>=3);
   $('#source-label').textContent=isDemo?'Demo':team?'Organización':'';
   $('#scope').textContent=[sampledData?'Muestra de '+amount(data.sample.commits,'commit'):'',data.sample.partial?'Resultados parciales':''].filter(Boolean).join(' · ');
   if(id==='resumen'){
-    $('#resumen>p').textContent='En '+data.year+(team?' sumaron':' hiciste');
+    $('#resumen>p').textContent=alternate?'El contador de '+data.year+' marca':'En '+data.year+(team?' sumaron':' hiciste');
     $('#resumen em').textContent=commits===1?'commit':'commits';
     count('#commits',commits);
-    $('#rate').textContent=commits>=span?
-      'Una media de '+(commits/span).toLocaleString('es',{maximumFractionDigits:1})+' commits al día durante '+amount(span,'día')+'.':
-      commits?'De media, un commit cada '+amount(Math.round(span/commits),'día')+'.':'No encontramos commits públicos en '+data.year+'.';
+    $('#rate').textContent=featured.rate;
   }
   if(id==='paris'){
     $('#steps').textContent=amount(commits,'escalón','escalones');
-    $('#tower').textContent=stairs(commits);
+    $('#tower').textContent=stairs(commits,alternate);
   }
   if(id==='equipo'){
     $('#equipo>p').textContent=team?'Se abrieron':'Abriste';
     $('#equipo em').textContent=pullRequests===1?'pull request':'pull requests';
     count('#pulls',pullRequests);
-    $('#issues').textContent=amount(issues,'issue')+' y '+amount(newRepos,'repo nuevo','repos nuevos')+' después, aquí seguimos.';
+    $('#issues').textContent=featured.collaboration;
     $('#ratio').textContent=(pullRequests && merged!=null && merged<=pullRequests?
       'Ya se integró el '+percent(merged,pullRequests)+' de tus PRs ('+merged+' de '+pullRequests+'). ':'')+
       (reviews==null?'':'Revisaste código '+amount(reviews,'vez','veces')+'.');
   }
-  if(id==='linea')renderTimeline(data,facts);
+  if(id==='linea')renderTimeline(data,facts,featured.calendar,turn);
   if(id==='estacion'){
-    $('#run').textContent=streak?'En una racha de '+amount(streak,'día')+' caben unas':'Cada día, la Estación Espacial Internacional da unas';
-    $('#orbits').textContent=amount((streak||1)*16,'vuelta');
-    $('#station').textContent=streak?'a la Tierra en la Estación Espacial Internacional. Y sin levantarte de la silla.':'al planeta. Tu primera racha todavía está por despegar.';
+    if(alternate){
+      $('#run').textContent='Tu racha más larga';
+      $('#orbits').textContent=amount(streak,'día');
+      $('#station').textContent=streak?'En ese tiempo, la Estación Espacial Internacional completaría unas '+amount(streak*16,'órbita')+'.':'Sin días activos en el calendario.';
+    }else{
+      $('#run').textContent=streak?'En una racha de '+amount(streak,'día')+' caben unas':'Cada día, la Estación Espacial Internacional da unas';
+      $('#orbits').textContent=amount((streak||1)*16,'vuelta');
+      $('#station').textContent=streak?'a la Tierra en la Estación Espacial Internacional. Y sin levantarte de la silla.':'al planeta. Tu primera racha todavía está por despegar.';
+    }
   }
   if(id==='horario'){
-    $('#hour').textContent=sampled?String(hour).padStart(2,'0')+':00':'—';
+    $('#hour').textContent=featured.clock;
     $('#hours').replaceChildren();
     if(sampled)data.hourHistogram.forEach((n,i)=>{
       const el=bar($('#hours'),'',i);
       el.style.height=n/top*100+'%';el.title=i+':00 UTC · '+n;
-      if(n===top)el.className='peak';
+      if(i>=featured.start&&i<featured.start+featured.windowSize)el.className='peak';
     });
-    $('#rhythm').textContent=sampled?top+' de '+amount(sampled,'commit')+' durante esa hora UTC ('+percent(top,sampled)+').':'Sin horarios disponibles.';
+    $('#rhythm').textContent=featured.rhythm;
   }
   if(id==='finde'){
-    const n=data.sample.weekends;
-    $('#keys').textContent=amount(n,'tecla');
-    $('#weekend').textContent=sampled?amount(n,'commit')+' en fin de semana ('+percent(n,sampled)+').':'Sin horarios para contar los fines de semana.';
-    $('#piano').textContent=sampled?piano(n):'';
+    const n=alternate?sampled-data.sample.weekends:data.sample.weekends;
+    $('#keys').textContent=sampled?amount(n,'tecla'):'—';
+    const period=alternate?' de lunes a viernes':' en fin de semana';
+    $('#weekend').textContent=sampled?amount(n,'commit')+period+' UTC ('+percent(n,sampled)+').':'Sin horarios para comparar los días de la semana.';
+    $('#piano').textContent=sampled?piano(n,alternate):'';
   }
   if(id==='lenguajes')languages();
   if(id==='frase'){
-    const [quote,frequency,joke]=refrain(data.phrase);
+    const [quote,frequency,joke]=refrain(featured.phrase,featured.mostCommon,turn);
     $('#quote').textContent=quote;
     $('#quote').dataset.word=quote;
     $('#favorite').textContent=frequency;
@@ -152,26 +185,28 @@ function render(index){
   }
   if(id==='identidad'){
     $('#persona').textContent=data.persona.title;
-    if(!sampled&&!data.repos.length){
+    if(!commits&&!sampled&&!data.repos.length){
       $('#persona').textContent='Año sabático';
       $('#reason').textContent='Ningún commit visible este año. El teclado se tomó vacaciones.';
       $('#top').textContent='';return;
     }
     $('#reason').textContent=data.persona.reason;
-    const repo=data.repos[0];
+    const repo=featured.repo;
     if(repo && data.persona.title==='Constructor'){
       const sum=data.repos.reduce((total,r)=>total+r.commits,0);
-      $('#reason').textContent='Tu proyecto principal reunió el '+percent(repo.commits,sum)+' de los commits de tu sistema solar.';
+      $('#reason').textContent='Este proyecto reunió el '+percent(repo.commits,sum)+' de los commits de tu sistema solar.';
     }
     $('#top').textContent=repo?repo.name+' · '+amount(repo.commits,'commit'):'';
   }
   if(id==='planetas'){
     $('#worlds').textContent=amount(data.repos.length,'planeta');
-    $('#comparison').textContent=planets(data.repos.length);
+    const revisited=data.repos.filter(repo=>repo.commits>1).length;
+    $('#comparison').textContent=alternate&&data.repos.length?
+      'Un planeta por repo. '+(revisited?amount(revisited,'repo tiene','repos tienen'):'Ninguno tiene')+' más de un commit.':planets(data.repos.length);
   }
   if(id==='galaxia'){
-    $('#universe').textContent=data.repos.length?'Cada repo tiene su órbita. Toca un planeta.':'';
-    galaxy=renderGalaxy($('#galaxy'),data.repos,$('#avatar'),data.publicSearch);
+    $('#universe').textContent=data.repos.length?(alternate?'Elige un repo para seguir su órbita.':'Cada repo tiene su órbita. Toca un planeta.'):'';
+    galaxy=renderGalaxy($('#galaxy'),data.repos,$('#avatar'),data.publicSearch,turn);
   }
 }
 function fit(){
@@ -210,31 +245,35 @@ function play(value){
   $('#toggle use').setAttribute('href',value?'#pause':'#play');
   $('#toggle').setAttribute('aria-label',value?'Pausar':'Reproducir');
   if(value){
-    if(elapsed>=duration)show(0);
+    if(elapsed>=duration){startEdition();show(0)}
     last=performance.now();frame=requestAnimationFrame(tick);listen();
   }else music.pause();
   document.body.classList.toggle('paused',!value);
   galaxy?.motion(value);
-  scene(chapter,!value);
+  scene(chapter,!value,edition);
 }
 function transition(direction,index){
   const stage=$('#stage');
   stage.getAnimations().forEach(animation=>animation.cancel());
+  const variant=(edition.turn+index)%3;
+  const axis=variant===1?'X':'Y';
   stage.animate([
-    {opacity:0,transform:'translateY('+direction*32+'%) scale(.84)'},
+    {opacity:0,transform:variant===2?'scale(1.4) rotate('+direction*8+'deg)':'translate'+axis+'('+direction*32+'%) scale(.84)'},
     {opacity:1,offset:.58},
     {opacity:1,transform:'none'}
   ],{duration:820,easing:'cubic-bezier(.18,.8,.16,1)'});
   const wipe=document.createElement('div');
   wipe.className='wipe';wipe.setAttribute('aria-hidden','true');
+  if(variant===1)wipe.style.flexDirection='column';
   document.body.append(wipe);
   const colors=[score[chapter]?.color||'#ff592f',score[index].color,'#fff1d9'];
   for(let i=0;i<7;i++){
     const stripe=document.createElement('i');
     stripe.style.background=colors[(index+i)%3];
     wipe.append(stripe);
-    const delay=(index%3===0?Math.abs(i-3):index%3===1?i:6-i)*30;
-    stripe.animate([{transform:'translateY('+direction*100+'%)'},{transform:'translateY('+direction*-105+'%)'}],
+    const delay=(variant===0?Math.abs(i-3):variant===1?i:6-i)*30;
+    const sign=variant===2&&i%2?-direction:direction;
+    stripe.animate([{transform:'translate'+axis+'('+sign*100+'%)'},{transform:'translate'+axis+'('+sign*-105+'%)'}],
       {duration:510,delay,fill:'both',easing:'cubic-bezier(.55,.03,.22,.99)'});
   }
   setTimeout(()=>wipe.remove(),710);
@@ -248,11 +287,13 @@ function show(index){
   slides.forEach((slide,i)=>slide.hidden=i!==chapter);
   [...$('#progress').children].forEach((button,i)=>button.setAttribute('aria-current',chapter===i?'step':'false'));
   $('#prev').disabled=chapter===0;
-  $('#next').setAttribute('aria-label',chapter===slides.length-1?'Volver al inicio':'Siguiente');
-  track(index);render(index);fit();galaxy?.motion(playing);scene(index,!playing);updateProgress();
+  $('#next').setAttribute('aria-label',chapter===slides.length-1?'Repetir con otra mezcla':'Siguiente');
+  track(edition.tracks[index]);suggest(index);render(index);fit();
+  galaxy?.motion(playing);scene(index,!playing,edition);updateProgress();
 }
 function manual(index){
   if(index<0)return;
+  if(index===slides.length)startEdition();
   show(index%slides.length);
   if(!playing&&!explicitlyPaused&&!reduced.matches)play(true);
 }
@@ -328,13 +369,13 @@ async function load(mock,gesture) {
   scene(-2);
   explicitlyPaused=false;
   const autoplay=gesture&&!reduced.matches;
-  if(autoplay){track(score.length-1);listen()}
+  if(autoplay){track(score[Math.floor(Math.random()*score.length)]);listen()}
   try{
     [data]=await Promise.all([
       mock?mockData(user,year):request(user,year,AbortSignal.timeout(16000)),
       new Promise(resolve=>setTimeout(resolve,reduced.matches?0:1450))
     ]);
-    isDemo=mock;facts=insights(data);
+    isDemo=mock;facts=insights(data);startEdition();
     const query=new URLSearchParams(mock?{mock:'1',year}:{user,year});
     history.replaceState(null,'','?'+query);
     $('#launch').hidden=true;$('#story').hidden=$('#exit').hidden=false;

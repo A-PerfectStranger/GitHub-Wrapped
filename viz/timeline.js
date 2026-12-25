@@ -25,14 +25,19 @@ export function insights(data, now=Date.now()) {
     weekend:total?Math.round(100*weekend/total):null,top,hour,sampled};
 }
 
-export function renderTimeline(data,facts){
+export function renderTimeline(data,facts,headline,turn){
   const {active,peak,streak,bestMonth}=facts;
   const units=n=>n+' '+(data.publicSearch?(n===1?'commit':'commits'):(n===1?'contribución':'contribuciones'));
-  document.querySelector('#days').textContent=active+(active===1?' día activo':' días activos');
-  document.querySelector('#peak').textContent=active?
-    'Tu pico fue el '+shortDate.format(Date.parse(peak.date))+' con '+units(peak.count)+'.':'Sin actividad registrada.';
-  document.querySelector('#streak').textContent=active?
-    'Racha máxima de '+streak+(streak===1?' día':' días')+' · '+units(bestMonth[1])+' en '+bestMonth[0]+', tu mejor mes.':'';
+  document.querySelector('#days').textContent=headline;
+  const peakDate=active?shortDate.format(Date.parse(peak.date)):'';
+  const days=active+(active===1?' día activo':' días activos');
+  const mode=turn%3;
+  const peakText=mode===1?'El '+peakDate+' fue el día con más actividad.':
+    'Tu pico fue el '+peakDate+' con '+units(peak.count)+'.';
+  document.querySelector('#peak').textContent=active?peakText:'Sin actividad registrada.';
+  const details=[mode!==0?days:'','Racha máxima de '+streak+(streak===1?' día':' días')];
+  if(active&&mode!==2)details.push(units(bestMonth[1])+' en '+bestMonth[0]+', tu mejor mes');
+  document.querySelector('#streak').textContent=active?details.filter(Boolean).join(' · ')+'.':'';
   const grid=document.querySelector('#heatmap'),tooltip=document.querySelector('#day');
   grid.replaceChildren();tooltip.textContent='';
   const counts=new Map(data.calendar.map(day=>[day.date,day.count]));
@@ -45,7 +50,9 @@ export function renderTimeline(data,facts){
     if(time<first||time>Date.now())cell.style.visibility='hidden';
     else {
       cell.dataset.date=date;
-      cell.style.animationDelay=(time-first)/dayMs*2+'ms';
+      const day=(time-first)/dayMs;
+      const delay=[day,366-day,Math.abs(day-182)*2][mode];
+      cell.style.animationDelay=delay*2+'ms';
       if(count){
         const level=Math.ceil(5*count/peak.count)-1;
         cell.style.setProperty('--night',colors[level]);

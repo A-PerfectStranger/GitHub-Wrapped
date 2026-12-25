@@ -232,7 +232,7 @@ function world(ctx,w,h,t,id,beat) {
 
 export function visualizer(audio){
   const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d');
-  let index=-1, last=0, frame, t=0, frozen=false, pointer=0, drift=0;
+  let index=-1, turn=0, bpm=120, last=0, frame, t=0, frozen=false, pointer=0, drift=0;
   function draw(now=performance.now()){
     cancelAnimationFrame(frame);
     if(document.hidden)return;
@@ -247,12 +247,15 @@ export function visualizer(audio){
     }
     last=now;
     ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);
-    const beat=motion&&!audio.paused?Math.exp(-5*(audio.currentTime*(score[index]?.bpm||120)/60%1)):0;
+    const beat=motion&&!audio.paused?Math.exp(-5*(audio.currentTime*bpm/60%1)):0;
     const id=score[index]?.id;
+    const variant=(turn+index)%3;
+    const time=index<0?t:t*[1,.82,1.15][variant]+turn%11;
+    if(index>=0&&id!=='lenguajes'&&turn%2){ctx.translate(w,0);ctx.scale(-1,1)}
     if(index===-1||id==="lenguajes"){
       const cycle=t/7;
-      const style=id==="lenguajes"?0:Math.floor(cycle)%3;
-      const edgeTime=t+drift;
+      const style=id==="lenguajes"?variant:Math.floor(cycle)%3;
+      const edgeTime=time+drift;
       edges(ctx,w,h,edgeTime,style,beat);
       const cut=cycle%1;
       if(index===-1 && cut>.87){
@@ -261,16 +264,19 @@ export function visualizer(audio){
         ctx.fillStyle='#ff572e';ctx.fillRect(0,h*(cut-.87)/.13-4,w,4);ctx.restore();
       }
     }else{
-      const effect={resumen:0,equipo:1,linea:2,horario:3,identidad:6,galaxia:7,estacion:7,planetas:7}[id];
-      if(index===-2||effect!==undefined)field(ctx,w,h,t,effect??-2,beat,score[index]?.color);
-      if(['paris','estacion','finde','planetas','frase'].includes(id))world(ctx,w,h,t,id,beat);
+      const effect={resumen:[0,6,2],equipo:[1,2,5],linea:[2,3,5],horario:[3,5,7],identidad:[6,0,1],
+        galaxia:[7,7,7],estacion:[7,7,7],planetas:[7,7,7]}[id]?.[variant];
+      if(index===-2||effect!==undefined)field(ctx,w,h,time,effect??-2,beat,score[index]?.color);
+      if(['paris','estacion','finde','planetas','frase'].includes(id))world(ctx,w,h,time,id,beat);
     }
     if(motion)frame=requestAnimationFrame(draw);
   }
   document.addEventListener('pointermove',e=>pointer=e.clientX/innerWidth-.5);
   for(const [target,event] of [[document,'visibilitychange'],[window,'resize'],[reduced,'change']])target.addEventListener(event,()=>draw());
   document.fonts.ready.then(()=>draw());
-  return (next,paused=false)=>{
+  return (next,paused=false,edition)=>{
+    turn=edition?.turn??0;
+    bpm=edition?.tracks[next]?.bpm??120;
     if(next!==index)t=0;
     index=next;frozen=paused;
     document.body.style.setProperty('--accent',score[index]?.color||'#ff592f');

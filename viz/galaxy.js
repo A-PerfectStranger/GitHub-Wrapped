@@ -23,7 +23,7 @@ function texture(color,index){
   return canvas;
 }
 const tau = 2 * Math.PI;
-export function renderGalaxy(container, repos, avatar, sampled) {
+export function renderGalaxy(container, repos, avatar, sampled, turn=0) {
   const space=document.createElement('div'), surface=document.createElement('canvas');
   const sun=avatar.cloneNode(true);
   sun.removeAttribute('id');sun.className='sun';
@@ -42,13 +42,13 @@ export function renderGalaxy(container, repos, avatar, sampled) {
     output.textContent=repo.commits+(repo.commits===1?' commit':' commits')+(sampled?' en la muestra':'')+' · '+repo.language+
       (repo.stars==null?'':' · '+repo.stars+(repo.stars===1?' estrella · ':' estrellas · ')+repo.forks+(repo.forks===1?' fork':' forks'));
   }
-  selectRepo(0);
+  selectRepo(turn%repos.length);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const ctx=surface.getContext('2d');
   const sorted=repos.map((repo,i)=>({i,repo})).sort((a,b)=>(Date.parse(b.repo.lastPushed)||0)-(Date.parse(a.repo.lastPushed)||0));
   const max=Math.max(1,...repos.map(r=>r.commits));
   const textures=repos.map((repo,i)=>texture(repo.color,i));
-  let width,height,nodes=[],frame,phase=0,last=0,running=false,sky,tilt;
+  let width,height,nodes=[],frame,phase=turn%17,last=0,running=false,sky,tilt;
   function setup() {
     width=surface.clientWidth;height=surface.clientHeight;
     if(!width||!height)return;
@@ -58,7 +58,7 @@ export function renderGalaxy(container, repos, avatar, sampled) {
     const size=Math.min(width*.04,34,height*.08);
     const limit=height*.5-size-10;
     const base=Math.min(sun.offsetWidth/2+size+16,limit);
-    tilt=width>height*1.4?-.115:-.24;
+    tilt=(width>height*1.4?.115:.24)*(turn%2?1:-1);
     const maxB=Math.sqrt(Math.max(base**2,limit**2-(reach*Math.sin(tilt))**2));
     nodes=sorted.map(({i,repo},j)=>{
       const f=sorted.length===1?.64:j/(sorted.length-1);
