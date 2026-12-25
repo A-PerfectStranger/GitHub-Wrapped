@@ -1,6 +1,6 @@
 # GitHub Wrapped
 
-[**Escuchar mi año**](https://a-perfectstranger.github.io/GitHub-Wrapped/) · [Explorar la demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1) · [Pruebas y resultados](ACEPTACION.md)
+[**Escuchar mi año**](https://a-perfectstranger.github.io/GitHub-Wrapped/) · [Explorar la demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1)
 
 ¿Cuántas veces subirías la Torre Eiffel si cada commit fuera un escalón? ¿Qué frases aparecen en los títulos de tus commits?
 
@@ -22,17 +22,14 @@ Escribe el nombre de tu perfil u organización, elige el año y pulsa la flecha.
 
 Las doce pistas instrumentales originales de Sound se mezclan en cada recorrido. Cada escena dura doce segundos y su animación sigue el tempo de la pista asignada. En la misma pestaña se guarda por perfil y año un contador y el orden de las pistas en `sessionStorage`. Así, al repetir, cada pista cambia de escena. Si el navegador bloquea el almacenamiento, la rotación se conserva mientras la página esté abierta.
 
-**Descubre en Apple Music** sugiere una canción por escena de la [lista de 50 éxitos de iTunes España](https://itunes.apple.com/es/rss/topsongs/limit=50/json). Al abrir el enlace se pausa el recorrido. La consulta a Apple se hace sin credenciales ni referencia a la URL del perfil. Si la lista falla, la música local sigue funcionando.
-
-Las [condiciones de Apple](https://performance-partners.apple.com/search-api) reservan las muestras de audio para la promoción del catálogo. La aplicación solo usa el título, el artista y el enlace oficial.
-
 ## De dónde salen los números
 
 La web de GitHub Pages funciona sin iniciar sesión. Consulta la API pública de GitHub desde tu navegador. Prueba [un perfil personal](https://a-perfectstranger.github.io/GitHub-Wrapped/?user=A-PerfectStranger&year=2026) o [una organización](https://a-perfectstranger.github.io/GitHub-Wrapped/?user=github&year=2025).
 
 - **Totales anuales.** Para personas se busca por autor y para organizaciones por repositorios de la organización. El porcentaje de integración cuenta los PRs abiertos ese año que ya se integraron. La media diaria empieza en enero o al crear la cuenta y termina hoy o al cerrar el año.
-- **Muestra.** Los horarios, las rachas, el calendario, las frases y las órbitas usan hasta 100 commits públicos. Un día vacío puede tener actividad fuera de la muestra. Se muestran hasta 60 repos y se consultan los metadatos de los ocho principales. Los porcentajes de lenguajes se calculan por commits con lenguaje identificado. La demo usa datos ficticios y pondera por bytes.
-- **Frase.** Se buscan de dos a seis palabras seguidas en la primera línea, hasta 48 caracteres. Se omiten los mensajes de integración automáticos más comunes, enlaces, correos y hashes. Cada frase cuenta una sola vez por título. Se eligen hasta ocho por frecuencia y, en caso de empate, por longitud. El recorrido alterna entre ellas y muestra el recuento de la frase elegida. Si solo hay una, puede repetirse. Si no hay ninguna, se indica. Los comentarios se generan localmente y la demo utiliza ejemplos ficticios.
+- **Recuentos incompletos.** Si GitHub marca una búsqueda anual como incompleta, la web vuelve a contar los commits por trimestres y las demás métricas por semestres. Si un periodo sigue incompleto y queda cuota, lo divide en meses. Solo sustituye la cifra anual cuando todos los tramos están completos. Si se agotan los siete segundos de reintentos o la cuota, identifica la cifra parcial y evita calcular porcentajes de integración con datos incompletos. Los resultados dependen de los repositorios públicos que indexe GitHub.
+- **Muestra.** Los horarios, las rachas, el calendario, las frases y las órbitas usan hasta 100 commits públicos. Cuando se recupera el recuento por trimestres, se toman hasta 25 por trimestre u ocho por mes si hubo que subdividirlo. Un día vacío puede tener actividad fuera de la muestra. Se muestran hasta 60 repos y se consultan los metadatos de los ocho principales. Los porcentajes de lenguajes se calculan por commits con lenguaje identificado. La demo usa datos ficticios y pondera por bytes.
+- **Frase.** Solo se citan títulos o fragmentos delimitados por puntuación de dos a seis palabras, hasta 48 caracteres. Se omiten los mensajes de integración automáticos más comunes, enlaces, correos y hashes. Cada frase cuenta una sola vez por título. Se eligen hasta ocho por frecuencia y, en caso de empate, por longitud. El recorrido alterna entre ellas y muestra el recuento de la frase elegida. Si solo hay una, puede repetirse. Si no hay ninguna, se indica. Los comentarios se eligen localmente según el tema, la frecuencia y el recorrido. La demo utiliza ejemplos ficticios.
 - **Límites.** GitHub puede limitar las consultas por dirección IP. Los resultados completos se reutilizan diez minutos en la pestaña. Si se alcanza el límite, espera unos minutos o abre la demo. Cuando la imagen no está disponible, aparece la inicial del perfil.
 
 ## Las comparaciones

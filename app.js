@@ -1,4 +1,4 @@
-import { nextEdition, highlights, chart, suggestions } from './viz/remix.js';
+import { nextEdition, highlights } from './viz/remix.js';
 import { visualizer, poster } from './viz/orb.js';
 import { mockData } from './viz/stats.js';
 import { publicSummary } from './viz/public.js';
@@ -20,31 +20,12 @@ const params = new URLSearchParams(location.search);
 const valid = /^[a-zA-Z0-9-]{1,39}$/;
 let data, chapter=-1, elapsed=0, last=0, playing=false, sound=true, galaxy, frame;
 let facts, isDemo=false, countFrame, explicitlyPaused=false;
-let edition, featured, recommendations=[], charts;
+let edition, featured;
 const duration=12000;
 function startEdition(){
   edition=nextEdition((isDemo?'demo:':'profile:')+data.user.login.toLowerCase()+'/'+data.year);
   featured=highlights(data,facts,edition.turn);
-  recommendations=[];
-  const current=edition;
-  charts??=chart();
-  charts.then(songs=>{
-    if(!songs.length)charts=null;
-    if(current!==edition||chapter<0)return;
-    recommendations=suggestions(songs,current.turn);
-    suggest(chapter);fit();
-  });
 }
-function suggest(index){
-  const link=$('#recommendation'),song=recommendations[index];
-  link.hidden=!song;
-  if(!song){link.removeAttribute('href');return}
-  link.href=song.url;
-  $('#song').textContent=song.title+' · '+song.artist;
-  link.title='Descubrir en Apple Music · '+$('#song').textContent;
-  link.setAttribute('aria-label',link.title);
-}
-$('#recommendation').onclick=()=>{explicitlyPaused=true;play(false)};
 music.volume=.52;
 function setSound(enabled) {
   sound=enabled;
@@ -114,7 +95,9 @@ function languages(){
     if(i<4)names.push(label);
   });
   $('#languages').textContent=names.join(' · ');
-  $('#basis').textContent=!total?'No se pudo identificar el lenguaje de estos repos.':data.publicSearch?'Según los commits en repos con lenguaje identificado entre los 8 principales.':'Según los bytes de código de tus 8 repos más activos.';
+  const basis=data.publicSearch?'Por commits con lenguaje conocido en los 8 repos principales.':'Por bytes de código en los 8 repos principales.';
+  const quips=['El compilador hace de intérprete.','Por fin un gráfico donde el punto y coma es opcional.','¿Subtítulos? Mejor comentarios.'];
+  $('#basis').textContent=total?basis+' '+quips[edition.turn%quips.length]:'No se pudo identificar el lenguaje de estos repos.';
 }
 function render(index){
   const {commits,pullRequests,reviews,merged}=data.totals;
@@ -122,20 +105,30 @@ function render(index){
   const {sampled,top,streak}=facts;
   const {turn}=edition;
   const alternate=turn%2;
+  const pick=options=>options[turn%options.length];
   const team=data.organization;
   const percent=(n,d)=>Math.round(n*100/d)+'%';
   const sampledData=['horario','frase','finde'].includes(id)||(data.publicSearch&&index>=3);
   $('#source-label').textContent=isDemo?'Demo':team?'Organización':'';
-  $('#scope').textContent=[sampledData?'Muestra de '+amount(data.sample.commits,'commit'):'',data.sample.partial?'Resultados parciales':''].filter(Boolean).join(' · ');
+  const incomplete=data.sample.incomplete;
+  let warning=data.sample.partial?'Resultados parciales':'';
+  if(incomplete){
+    const labels={commits:'commits',pullRequests:'PRs',issues:'issues',newRepos:'repos',merged:'PRs integrados'};
+    const fields=index<2?['commits']:id==='equipo'?['pullRequests','issues','newRepos','merged']:[];
+    const missing=fields.filter(field=>incomplete.includes(field));
+    warning=missing.length?'Recuento parcial de '+missing.map(field=>labels[field]).join(', '):'';
+    if(['lenguajes','galaxia'].includes(id)&&incomplete.includes('metadata'))warning='Faltan detalles de repos';
+  }
+  $('#scope').textContent=[sampledData?'Muestra de '+amount(data.sample.commits,'commit'):'',warning].filter(Boolean).join(' · ');
   if(id==='resumen'){
     $('#resumen>p').textContent=alternate?'El contador de '+data.year+' marca':'En '+data.year+(team?' sumaron':' hiciste');
     $('#resumen em').textContent=commits===1?'commit':'commits';
     count('#commits',commits);
-    $('#rate').textContent=featured.rate;
+    $('#rate').textContent=incomplete?.includes('commits')?'GitHub no pudo contar todos los commits. La cifra puede cambiar.':featured.rate;
   }
   if(id==='paris'){
     $('#steps').textContent=amount(commits,'escalón','escalones');
-    $('#tower').textContent=stairs(commits,alternate);
+    $('#tower').textContent=stairs(commits,turn);
   }
   if(id==='equipo'){
     $('#equipo>p').textContent=team?'Se abrieron':'Abriste';
@@ -148,14 +141,19 @@ function render(index){
   }
   if(id==='linea')renderTimeline(data,facts,featured.calendar,turn);
   if(id==='estacion'){
-    if(alternate){
+    if(!streak){
+      $('#run').textContent='Sin rachas en el calendario';
+      $('#orbits').textContent='0 días';
+      $('#station').textContent=pick(['La estación espacial sigue dando vueltas. Aquí esperamos el despegue.',
+        'Houston, tenemos el calendario en blanco.','El primer día activo encenderá los motores.']);
+    }else if(alternate){
       $('#run').textContent='Tu racha más larga';
       $('#orbits').textContent=amount(streak,'día');
-      $('#station').textContent=streak?'En ese tiempo, la Estación Espacial Internacional completaría unas '+amount(streak*16,'órbita')+'.':'Sin días activos en el calendario.';
+      $('#station').textContent='La Estación Espacial Internacional daría unas '+amount(streak*16,'vuelta')+' a la Tierra. '+pick(['¿Ventanilla o pasillo?','El GPS sigue recalculando.','¡Un amanecer cada 90 minutos!']);
     }else{
-      $('#run').textContent=streak?'En una racha de '+amount(streak,'día')+' caben unas':'Cada día, la Estación Espacial Internacional da unas';
-      $('#orbits').textContent=amount((streak||1)*16,'vuelta');
-      $('#station').textContent=streak?'a la Tierra en la Estación Espacial Internacional. Y sin levantarte de la silla.':'al planeta. Tu primera racha todavía está por despegar.';
+      $('#run').textContent='En una racha de '+amount(streak,'día')+' caben unas';
+      $('#orbits').textContent=amount(streak*16,'vuelta');
+      $('#station').textContent='a la Tierra en la Estación Espacial Internacional. '+pick(['¿Ya hemos pasado por aquí?','Y sin pagar equipaje extra.','Menuda vuelta a la manzana.']);
     }
   }
   if(id==='horario'){
@@ -173,7 +171,7 @@ function render(index){
     $('#keys').textContent=sampled?amount(n,'tecla'):'—';
     const period=alternate?' de lunes a viernes':' en fin de semana';
     $('#weekend').textContent=sampled?amount(n,'commit')+period+' UTC ('+percent(n,sampled)+').':'Sin horarios para comparar los días de la semana.';
-    $('#piano').textContent=sampled?piano(n,alternate):'';
+    $('#piano').textContent=sampled?piano(n,turn):'';
   }
   if(id==='lenguajes')languages();
   if(id==='frase'){
@@ -185,9 +183,11 @@ function render(index){
   }
   if(id==='identidad'){
     $('#persona').textContent=data.persona.title;
-    if(!commits&&!sampled&&!data.repos.length){
+    if(!commits&&!sampled&&!data.repos.length&&!incomplete?.includes('commits')){
       $('#persona').textContent='Año sabático';
-      $('#reason').textContent='Ningún commit visible este año. El teclado se tomó vacaciones.';
+      $('#reason').textContent=pick(['Sin commits públicos. La barra espaciadora salió a tomar aire.',
+        'Sin commits visibles. Hasta la tecla de pausa tiene derecho a vacaciones.',
+        'Ningún commit a la vista. La tecla Esc se salió con la suya.']);
       $('#top').textContent='';return;
     }
     $('#reason').textContent=data.persona.reason;
@@ -196,16 +196,19 @@ function render(index){
       const sum=data.repos.reduce((total,r)=>total+r.commits,0);
       $('#reason').textContent='Este proyecto reunió el '+percent(repo.commits,sum)+' de los commits de tu sistema solar.';
     }
+    $('#reason').textContent+=' '+pick(['La capa de superhéroe se descarga aparte.','El pato de goma aprueba el veredicto.','Ya hay nombre para la próxima gira.','Este título sí se puede poner en la firma del correo.']);
     $('#top').textContent=repo?repo.name+' · '+amount(repo.commits,'commit'):'';
   }
   if(id==='planetas'){
     $('#worlds').textContent=amount(data.repos.length,'planeta');
     const revisited=data.repos.filter(repo=>repo.commits>1).length;
-    $('#comparison').textContent=alternate&&data.repos.length?
-      'Un planeta por repo. '+(revisited?amount(revisited,'repo tiene','repos tienen'):'Ninguno tiene')+' más de un commit.':planets(data.repos.length);
+    $('#comparison').textContent=turn%3===1&&data.repos.length?
+      'Un planeta por repo. '+(revisited?amount(revisited,'repo tiene','repos tienen'):'Ninguno tiene')+' más de un commit.':planets(data.repos.length,turn);
   }
   if(id==='galaxia'){
-    $('#universe').textContent=data.repos.length?(alternate?'Elige un repo para seguir su órbita.':'Cada repo tiene su órbita. Toca un planeta.'):'';
+    $('#universe').textContent=data.repos.length?pick(['Toca un planeta. Cada repo tiene su órbita.',
+      'Elige un repo. No hace falta traje espacial.','Toca un planeta para explorar sus commits.',
+      'Elige un planeta. El combustible corre por cuenta de Git.']):'';
     galaxy=renderGalaxy($('#galaxy'),data.repos,$('#avatar'),data.publicSearch,turn);
   }
 }
@@ -288,7 +291,7 @@ function show(index){
   [...$('#progress').children].forEach((button,i)=>button.setAttribute('aria-current',chapter===i?'step':'false'));
   $('#prev').disabled=chapter===0;
   $('#next').setAttribute('aria-label',chapter===slides.length-1?'Repetir con otra mezcla':'Siguiente');
-  track(edition.tracks[index]);suggest(index);render(index);fit();
+  track(edition.tracks[index]);render(index);fit();
   galaxy?.motion(playing);scene(index,!playing,edition);updateProgress();
 }
 function manual(index){
@@ -406,6 +409,7 @@ $('#download').onclick=()=>{
   line(data.persona.title,625,110,'#ff6035');
   line(format(data.totals.commits)+' commits',760,98);
   line(data.totals.pullRequests+' PRs  /  '+data.totals.issues+' issues  /  '+data.totals.newRepos+' repos nuevos',875,40);
+  if(data.sample.incomplete?.some(field=>['commits','pullRequests','issues','newRepos'].includes(field)))line('Recuento parcial de GitHub',955,36);
   const link=document.createElement('a');
   link.download='Wrapped-'+data.user.login+'-'+data.year+'.png';link.href=canvas.toDataURL();link.click();
 };

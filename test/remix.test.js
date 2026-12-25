@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chart, highlights, nextEdition, suggestions } from '../viz/remix.js';
+import { highlights, nextEdition } from '../viz/remix.js';
 import { phraseSummary } from '../viz/wordcloud.js';
 import { mockData } from '../viz/stats.js';
 import { insights } from '../viz/timeline.js';
@@ -68,33 +68,25 @@ test('Empty years and summaries with only one legacy phrase do not invent observ
   }
 });
 
-test('iTunes provides metadata only, without credentials, referrer, user data or preview requests',async t=>{
-  const entry=(title,url)=>({'im:name':{label:title},'im:artist':{label:'Artist'},id:{label:url},link:{href:'https://example.org/preview'}});
-  const calls=[];
-  t.mock.method(globalThis,'fetch',async(url,options)=>{
-    calls.push(url);
-    assert.equal(options.credentials,'omit');
-    assert.equal(options.referrerPolicy,'no-referrer');
-    return Response.json({feed:{entry:[entry('Song','https://music.apple.com/es/song/1'),entry('song','https://music.apple.com/es/song/2'),
-      entry('Unsafe','https://music.apple.com.evil.test/'),entry('Unsafe','javascript:alert(1)'),null]}});
-  });
-  assert.deepEqual(await chart(),[{title:'Song',artist:'Artist',url:'https://music.apple.com/es/song/1'}]);
-  assert.deepEqual(calls,['https://itunes.apple.com/es/rss/topsongs/limit=50/json']);
+test('Quotes come from readable clauses, not an arbitrary window or generated message',()=>{
+  const {phrases}=phraseSummary([
+    'feat: ahora sí funciona', 'Ahora sí funciona en el móvil', 'Mejora el contraste, corrige los colores.',
+    'fix: actualiza la', 'Add files via upload', 'Merge verified staging', 'Bump parser from 1 to 2',
+    'este título es demasiado largo para caber entero', 'mira https://ejemplo.org/path privado',
+    'hola a@b.com mundo', 'revert abcdef123 cambio'
+  ]);
+  assert.deepEqual(phrases,[{text:'ahora sí funciona',count:2},{text:'Mejora el contraste',count:1},{text:'corrige los colores',count:1}]);
 });
 
-test('Consecutive recommendations differ, and chart failures are optional',async t=>{
-  const songs=Array.from({length:50},(_,i)=>i);
-  const first=suggestions(songs,4);
-  assert.equal(new Set(first).size,12);
-  assert.equal(suggestions(songs,5).some(song=>first.includes(song)),false);
-  assert.deepEqual(suggestions([],1),[]);
-  assert.deepEqual(suggestions([1,2],1),[2,1]);
-  for(const response of [new Response(null,{status:503}),Response.json({}),null]){
-    const mock=t.mock.method(globalThis,'fetch',async()=>{
-      if(!response)throw new Error('offline');
-      return response;
+test('Commentary changes even if there is only one usable quote or none',()=>{
+  for(const count of [0,1,2,3,4,40]){
+    const phrase=count?{text:'Ahora sí funciona',count}:null;
+    const versions=Array.from({length:12},(_,turn)=>refrain(phrase,true,turn));
+    versions.forEach(([quote,frequency,joke],i)=>{
+      if(count)assert.equal(quote,'«Ahora sí funciona»');
+      if(count>1)assert.match(frequency,new RegExp(count+' títulos'));
+      if(i)assert.notEqual(joke,versions[i-1][2]);
+      assert.doesNotMatch(joke,/undefined|NaN/);
     });
-    assert.deepEqual(await chart(),[]);
-    mock.mock.restore();
   }
 });
