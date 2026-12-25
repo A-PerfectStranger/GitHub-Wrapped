@@ -1,89 +1,375 @@
-import { renderTimeline } from './viz/timeline.js';
-import { renderWords } from './viz/wordcloud.js';
+import { visualizer, poster } from './viz/orb.js';
+import { mockData } from './viz/stats.js';
+import { publicSummary } from './viz/public.js';
 import { renderGalaxy } from './viz/galaxy.js';
+import { amount, score, piano, refrain, planets, stairs } from './viz/story.js';
+import { renderTimeline, insights } from './viz/timeline.js';
+
 const $ = selector => document.querySelector(selector);
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const format = new Intl.NumberFormat('es');
+const music = $('#music');
+const scene = visualizer(music);
 const currentYear = new Date().getUTCFullYear();
-const params = new URLSearchParams(location.search);
-let controller, cleanups = [], activeSlide = 0;
 for (let year = currentYear; year >= 2008; year--) $('#year').add(new Option(year, year));
-if ([...$('#year').options].some(item => item.value === params.get('year'))) $('#year').value = params.get('year');
-$('#year-art').textContent = $('#year').value;
-$('#year').addEventListener('change', () => { $('#year-art').textContent = $('#year').value; });
-$('#username').value = params.get('user') || (params.get('mock') === '1' ? 'octocat' : '');
-function element(tag, text, className) { const node = document.createElement(tag); node.textContent = text; if (className) node.className = className; return node; }
-function counter(node, value) {
-  const observer = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return;
-    observer.disconnect();
-    const start = performance.now(); let frame;
-    function tick(now) { const progress = reduced.matches ? 1 : Math.min((now - start) / 850, 1); node.textContent = format.format(Math.round(value * (1 - (1 - progress) ** 3))); if (progress < 1) frame = requestAnimationFrame(tick); }
-    frame = requestAnimationFrame(tick); cleanups.push(() => cancelAnimationFrame(frame));
-  });
-  observer.observe(node); cleanups.push(() => observer.disconnect());
-}
-function render(data, mock) {
-  cleanups.forEach(cleanup => cleanup()); cleanups = [];
-  $('#summary').hidden = $('#chapters').hidden = $('#slide-nav').hidden = $('#scroll-hint').hidden = false;
-  $('#initial-note').hidden = true; document.body.classList.add('has-data');
-  $('#demo-badge').hidden = !mock;
-  $('#year-art').textContent = data.year;
-  $('#account').textContent = `${data.user.name || data.user.login} / @${data.user.login}`;
-  $('#data-label').textContent = `${data.year} · ${mock ? 'Un universo de ejemplo' : 'Tu actividad en GitHub'}`;
-  $('#avatar').replaceChildren(element('span', '↗'));
-  if (data.user.avatarUrl) { const url = new URL(data.user.avatarUrl); if (url.protocol === 'https:' && url.hostname === 'avatars.githubusercontent.com') { const img = document.createElement('img'); img.src = url.href; img.alt = ''; img.referrerPolicy = 'no-referrer'; $('#avatar').replaceChildren(img); } }
-  $('#metrics').replaceChildren();
-  for (const [key, label] of Object.entries({ commits: 'Commits', pullRequests: 'Pull requests', issues: 'Issues', reviews: 'Reviews', newRepos: 'Repos nuevos' })) {
-    const metric = element('div', '', 'metric'), value = element('strong', '0'); metric.append(value, element('span', label)); $('#metrics').append(metric); counter(value, data.totals[key]);
-  }
-  $('#persona').textContent = data.persona.title; $('#reason').textContent = data.persona.reason;
-  $('#top-language').textContent = data.languages[0]?.name || 'Aún por descubrir';
-  $('#top-language').style.color = data.languages[0]?.color || 'var(--lime)';
-  $('#language-note').textContent = data.languages.length ? 'Por bytes en tus repos más activos' : 'Sin lenguajes públicos este año';
-  renderTimeline($('#timeline'), data.timeline);
-  cleanups.push(renderWords($('#wordcloud'), data.commitWords));
-  cleanups.push(renderGalaxy($('#galaxy'), data.repos, data.year));
-  $('#sample-note').textContent = `${mock ? 'Demo · ' : ''}Muestra de ${format.format(data.sample.commits)} commits únicos: hasta 100 por repo, en los 8 más activos. Horarios UTC.${data.sample.partial ? ' Algunos repos no estuvieron disponibles; la muestra está incompleta.' : ''}`;
-  document.querySelectorAll('.slide').forEach(slide => observer.observe(slide));
-  $('#summary').scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'center' });
-}
-async function load(mock) {
-  controller?.abort(); controller = new AbortController();
-  const request = controller;
-  $('#submit').disabled = $('#demo').disabled = true; $('#summary').setAttribute('aria-busy', 'true');
-  $('#status').className = 'loading'; $('#status').textContent = mock ? 'Encendiendo el universo de ejemplo…' : 'Conectando los puntos de tu año…';
-  const user = $('#username').value.trim() || (mock ? 'octocat' : '');
-  const search = new URLSearchParams({ user, year: $('#year').value }); if (mock) search.set('mock', '1');
-  const timeout = setTimeout(() => request.abort(), 22000);
-  try {
-    const response = await fetch(`/api/wrapped?${search}`, { signal: request.signal });
-    const data = await response.json(); if (!response.ok) throw new Error(data.error || 'No pudimos cargar tu resumen.');
-    if (controller !== request) return;
-    render(data, mock); $('#username').value = user; history.replaceState(null, '', `?${search}`);
-    $('#status').textContent = mock ? 'Estás explorando datos ficticios. Escribe un usuario y pulsa «Mi Wrapped» para consultar GitHub.' : 'Tu universo está listo. Baja para explorarlo.';
-  } catch (error) {
-    if (controller !== request) return;
-    $('#status').textContent = error.name === 'AbortError' ? 'GitHub está tardando más de lo esperado. Vuelve a intentarlo.' : error.message;
-  } finally {
-    clearTimeout(timeout);
-    if (controller === request) { $('#status').className = ''; $('#submit').disabled = $('#demo').disabled = false; $('#summary').setAttribute('aria-busy', 'false'); }
-  }
-}
+
+const apiOrigin = ''; // Optional HTTPS origin of the GitHub App backend for Pages.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const slides = [...document.querySelectorAll('.slide')];
-const observer = new IntersectionObserver(entries => {
-  for (const entry of entries) if (entry.isIntersecting) {
-    activeSlide = slides.indexOf(entry.target); entry.target.classList.add('reveal');
-    document.querySelectorAll('#slide-nav a').forEach((link, index) => { if (index === activeSlide) link.setAttribute('aria-current', 'step'); else link.removeAttribute('aria-current'); });
+const format = value => value.toLocaleString('es-ES');
+const params = new URLSearchParams(location.search);
+const valid = /^[a-zA-Z0-9-]{1,39}$/;
+let data, chapter=-1, elapsed=0, last=0, playing=false, sound=true, galaxy, frame;
+let facts, isDemo=false, countFrame, explicitlyPaused=false;
+const duration=12000;
+music.volume=.52;
+function setSound(enabled) {
+  sound=enabled;
+  music.muted=!enabled;
+  $('#sound').setAttribute('aria-pressed',enabled);
+  $('#sound').setAttribute('aria-label',enabled?'Silenciar música':'Activar música');
+  $('#sound-label').textContent=enabled?'Sonido':'Sin sonido';
+}
+function listen(){
+  music.play().catch(error=>{
+    if(error.name==='NotAllowedError')setSound(false);
+  });
+}
+$('#sound').onclick=()=>{
+  setSound(!sound);
+  if(sound && chapter>=0 && !playing){explicitlyPaused=false;play(true)}
+  else if(sound && playing)listen();
+};
+function track(i){
+  const src='./assets/'+score[i].track+'.mp3';
+  if(music.getAttribute('src')!==src)music.src=src;
+  music.currentTime=0;
+  if(playing)listen();
+}
+function profile() {
+  const {login,avatarUrl}=data.user;
+  const avatar=$('#avatar');
+  avatar.replaceChildren(login.charAt(0).toUpperCase());
+  if(avatarUrl && (isDemo||/^https:\/\/avatars\.githubusercontent\.com\//.test(avatarUrl))){
+    const img=new Image();img.alt='@'+login;img.referrerPolicy='no-referrer';
+    img.onerror=()=>{img.replaceWith(login.charAt(0).toUpperCase());const sun=$('.sun img');if(sun)sun.replaceWith(login.charAt(0).toUpperCase())};
+    img.src=avatarUrl;avatar.replaceChildren(img);
   }
-}, { rootMargin: '-15% 0px -35% 0px', threshold: 0 });
-document.addEventListener('keydown', event => {
-  if ($('#chapters').hidden || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,select,textarea,button,[contenteditable]')) return;
-  const direction = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-  if (!direction) return;
-  event.preventDefault(); activeSlide = Math.max(0, Math.min(3, activeSlide + direction));
-  slides[activeSlide].scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth' });
+  $('#account').textContent='@'+login+' · '+data.year;
+}
+function count(selector,value){
+  const el=$(selector);
+  const start=performance.now();
+  el.style.fontSize='min('+Math.min(27,117/String(format(value)).length)+'vw,32dvh)';
+  function step(now){
+    const p=reduced.matches?1:Math.min((now-start)/1150,1);
+    el.textContent=format(Math.round(value*(1-(1-p)**3)));
+    if(p<1)countFrame=requestAnimationFrame(step);
+  }
+  step(start);
+}
+function bar(container,color,i){
+  const item=document.createElement('i');
+  item.style.backgroundColor=color;
+  item.style.animationDelay=i*32+'ms';
+  container.append(item);
+  return item;
+}
+function languages(){
+  const value=item=>item.bytes??item.commits;
+  const total=data.languages.reduce((sum,item)=>sum+value(item),0);
+  const top=data.languages[0];
+  $('#mix').replaceChildren();
+  $('#mix').hidden=!total;
+  $('#language').textContent=total?top.name:'Sin lenguaje';
+  const names=[];
+  if(total)data.languages.forEach((lang,i)=>{
+    const label=lang.name+' '+Math.round(100*value(lang)/total)+'%';
+    const part=bar($('#mix'),lang.color,i);
+    part.style.flex=value(lang);part.title=label;
+    if(i<4)names.push(label);
+  });
+  $('#languages').textContent=names.join(' · ');
+  $('#basis').textContent=!total?'No se pudo identificar el lenguaje de estos repos.':data.publicSearch?'Según los commits en repos con lenguaje identificado entre los 8 principales.':'Según los bytes de código de tus 8 repos más activos.';
+}
+function render(index){
+  const {commits,pullRequests,issues,newRepos,reviews,merged}=data.totals;
+  const id=slides[index].id;
+  const {sampled,top,hour,span,streak}=facts;
+  const team=data.organization;
+  const percent=(n,d)=>Math.round(n*100/d)+'%';
+  const sampledData=['horario','frase','finde'].includes(id)||(data.publicSearch&&index>=3);
+  $('#source-label').textContent=isDemo?'Demo':team?'Organización':'';
+  $('#scope').textContent=[sampledData?'Muestra de '+amount(data.sample.commits,'commit'):'',data.sample.partial?'Resultados parciales':''].filter(Boolean).join(' · ');
+  if(id==='resumen'){
+    $('#resumen>p').textContent='En '+data.year+(team?' sumaron':' hiciste');
+    $('#resumen em').textContent=commits===1?'commit':'commits';
+    count('#commits',commits);
+    $('#rate').textContent=commits>=span?
+      'Una media de '+(commits/span).toLocaleString('es',{maximumFractionDigits:1})+' commits al día durante '+amount(span,'día')+'.':
+      commits?'De media, un commit cada '+amount(Math.round(span/commits),'día')+'.':'No encontramos commits públicos en '+data.year+'.';
+  }
+  if(id==='paris'){
+    $('#steps').textContent=amount(commits,'escalón','escalones');
+    $('#tower').textContent=stairs(commits);
+  }
+  if(id==='equipo'){
+    $('#equipo>p').textContent=team?'Se abrieron':'Abriste';
+    $('#equipo em').textContent=pullRequests===1?'pull request':'pull requests';
+    count('#pulls',pullRequests);
+    $('#issues').textContent=amount(issues,'issue')+' y '+amount(newRepos,'repo nuevo','repos nuevos')+' después, aquí seguimos.';
+    $('#ratio').textContent=(pullRequests && merged!=null && merged<=pullRequests?
+      'Ya se integró el '+percent(merged,pullRequests)+' de tus PRs ('+merged+' de '+pullRequests+'). ':'')+
+      (reviews==null?'':'Revisaste código '+amount(reviews,'vez','veces')+'.');
+  }
+  if(id==='linea')renderTimeline(data,facts);
+  if(id==='estacion'){
+    $('#run').textContent=streak?'En una racha de '+amount(streak,'día')+' caben unas':'Cada día, la Estación Espacial Internacional da unas';
+    $('#orbits').textContent=amount((streak||1)*16,'vuelta');
+    $('#station').textContent=streak?'a la Tierra en la Estación Espacial Internacional. Y sin levantarte de la silla.':'al planeta. Tu primera racha todavía está por despegar.';
+  }
+  if(id==='horario'){
+    $('#hour').textContent=sampled?String(hour).padStart(2,'0')+':00':'—';
+    $('#hours').replaceChildren();
+    if(sampled)data.hourHistogram.forEach((n,i)=>{
+      const el=bar($('#hours'),'',i);
+      el.style.height=n/top*100+'%';el.title=i+':00 UTC · '+n;
+      if(n===top)el.className='peak';
+    });
+    $('#rhythm').textContent=sampled?top+' de '+amount(sampled,'commit')+' durante esa hora UTC ('+percent(top,sampled)+').':'Sin horarios disponibles.';
+  }
+  if(id==='finde'){
+    const n=data.sample.weekends;
+    $('#keys').textContent=amount(n,'tecla');
+    $('#weekend').textContent=sampled?amount(n,'commit')+' en fin de semana ('+percent(n,sampled)+').':'Sin horarios para contar los fines de semana.';
+    $('#piano').textContent=sampled?piano(n):'';
+  }
+  if(id==='lenguajes')languages();
+  if(id==='frase'){
+    const [quote,frequency,joke]=refrain(data.phrase);
+    $('#quote').textContent=quote;
+    $('#quote').dataset.word=quote;
+    $('#favorite').textContent=frequency;
+    $('#joke').textContent=joke;
+  }
+  if(id==='identidad'){
+    $('#persona').textContent=data.persona.title;
+    if(!sampled&&!data.repos.length){
+      $('#persona').textContent='Año sabático';
+      $('#reason').textContent='Ningún commit visible este año. El teclado se tomó vacaciones.';
+      $('#top').textContent='';return;
+    }
+    $('#reason').textContent=data.persona.reason;
+    const repo=data.repos[0];
+    if(repo && data.persona.title==='Constructor'){
+      const sum=data.repos.reduce((total,r)=>total+r.commits,0);
+      $('#reason').textContent='Tu proyecto principal reunió el '+percent(repo.commits,sum)+' de los commits de tu sistema solar.';
+    }
+    $('#top').textContent=repo?repo.name+' · '+amount(repo.commits,'commit'):'';
+  }
+  if(id==='planetas'){
+    $('#worlds').textContent=amount(data.repos.length,'planeta');
+    $('#comparison').textContent=planets(data.repos.length);
+  }
+  if(id==='galaxia'){
+    $('#universe').textContent=data.repos.length?'Cada repo tiene su órbita. Toca un planeta.':'';
+    galaxy=renderGalaxy($('#galaxy'),data.repos,$('#avatar'),data.publicSearch);
+  }
+}
+function fit(){
+  if(chapter<0)return;
+  const slide=slides[chapter];
+  const title=slide.querySelector('h2');
+  if(!title)return;
+  title.style.fontSize='';
+  if(['lenguajes','paris','planetas'].includes(slide.id)){
+    title.style.whiteSpace='nowrap';
+    if(title.scrollWidth>title.clientWidth){
+      title.style.fontSize=Math.max(25,parseFloat(getComputedStyle(title).fontSize)*title.clientWidth/title.scrollWidth*.98)+'px';
+    }
+    title.style.whiteSpace='';
+  }
+  for(let i=0;i<15 && ((title.offsetHeight>innerHeight*.33 && chapter>1) || slide.scrollHeight>slide.clientHeight+2);i++){
+    title.style.fontSize=parseFloat(getComputedStyle(title).fontSize)*.87+'px';
+  }
+}
+window.addEventListener('resize',fit);
+function updateProgress(){
+  document.body.classList.toggle('daylight',slides[chapter].id==='linea' && elapsed>5100 && !reduced.matches);
+  $('#progress').style.setProperty('--progress',(chapter+elapsed/duration)/slides.length);
+}
+function tick(now){
+  elapsed+=Math.min(500,now-last);last=now;
+  if(elapsed>=duration){
+    if(chapter===slides.length-1){elapsed=duration;updateProgress();play(false);return}
+    show(chapter+1);
+  }
+  updateProgress();frame=requestAnimationFrame(tick);
+}
+function play(value){
+  playing=value;
+  cancelAnimationFrame(frame);
+  $('#toggle use').setAttribute('href',value?'#pause':'#play');
+  $('#toggle').setAttribute('aria-label',value?'Pausar':'Reproducir');
+  if(value){
+    if(elapsed>=duration)show(0);
+    last=performance.now();frame=requestAnimationFrame(tick);listen();
+  }else music.pause();
+  document.body.classList.toggle('paused',!value);
+  galaxy?.motion(value);
+  scene(chapter,!value);
+}
+function transition(direction,index){
+  const stage=$('#stage');
+  stage.getAnimations().forEach(animation=>animation.cancel());
+  stage.animate([
+    {opacity:0,transform:'translateY('+direction*32+'%) scale(.84)'},
+    {opacity:1,offset:.58},
+    {opacity:1,transform:'none'}
+  ],{duration:820,easing:'cubic-bezier(.18,.8,.16,1)'});
+  const wipe=document.createElement('div');
+  wipe.className='wipe';wipe.setAttribute('aria-hidden','true');
+  document.body.append(wipe);
+  const colors=[score[chapter]?.color||'#ff592f',score[index].color,'#fff1d9'];
+  for(let i=0;i<7;i++){
+    const stripe=document.createElement('i');
+    stripe.style.background=colors[(index+i)%3];
+    wipe.append(stripe);
+    const delay=(index%3===0?Math.abs(i-3):index%3===1?i:6-i)*30;
+    stripe.animate([{transform:'translateY('+direction*100+'%)'},{transform:'translateY('+direction*-105+'%)'}],
+      {duration:510,delay,fill:'both',easing:'cubic-bezier(.55,.03,.22,.99)'});
+  }
+  setTimeout(()=>wipe.remove(),710);
+}
+function show(index){
+  galaxy?.destroy();galaxy=null;
+  cancelAnimationFrame(countFrame);
+  const direction=index<chapter?-1:1;
+  if(chapter!==index&&!reduced.matches)transition(direction,index);
+  chapter=index;elapsed=0;
+  slides.forEach((slide,i)=>slide.hidden=i!==chapter);
+  [...$('#progress').children].forEach((button,i)=>button.setAttribute('aria-current',chapter===i?'step':'false'));
+  $('#prev').disabled=chapter===0;
+  $('#next').setAttribute('aria-label',chapter===slides.length-1?'Volver al inicio':'Siguiente');
+  track(index);render(index);fit();galaxy?.motion(playing);scene(index,!playing);updateProgress();
+}
+function manual(index){
+  if(index<0)return;
+  show(index%slides.length);
+  if(!playing&&!explicitlyPaused&&!reduced.matches)play(true);
+}
+score.forEach(({label:name},i)=>{
+  const btn=document.createElement('button');
+  btn.setAttribute('aria-label',name);
+  btn.onclick=()=>manual(i);$('#progress').append(btn);
 });
-$('#search-form').addEventListener('submit', event => { event.preventDefault(); load(false); });
-$('#demo').addEventListener('click', () => load(true));
-if (params.has('user') || params.get('mock') === '1') load(params.get('mock') === '1');
+$('#prev').onclick=()=>manual(chapter-1);
+$('#next').onclick=()=>manual(chapter+1);
+$('#toggle').onclick=()=>{explicitlyPaused=playing;play(!playing)};
+$('#exit').onclick=()=>{
+  play(false);galaxy?.destroy();galaxy=null;chapter=-1;
+  $('#story').hidden=$('#exit').hidden=true;$('#cover').hidden=false;
+  document.body.classList.remove('in-story','paused','daylight');scene(-1);
+  history.replaceState(null,'',location.pathname);$('#username').focus();
+};
+document.addEventListener('keydown',e=>{
+  if(chapter<0 || e.target.closest('input,select') || e.metaKey || e.ctrlKey || e.altKey)return;
+  const delta={ArrowUp:-1,ArrowDown:1,PageUp:-1,PageDown:1}[e.key];
+  if(delta){e.preventDefault();manual(chapter+delta)}
+  if(e.key==='Escape')$('#exit').click();
+  if(e.code==='Space' && !e.target.closest('button,a')){e.preventDefault();$('#toggle').click()}
+});
+let lastWheel=0;
+window.addEventListener('wheel',e=>{
+  if(chapter<0||e.ctrlKey||e.target.closest('select')||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+  const now=performance.now();
+  if(now-lastWheel>550 && Math.abs(e.deltaY)>=(e.deltaMode?1:10)){
+    const index=chapter+Math.sign(e.deltaY);
+    if(index<slides.length)manual(index);
+  }
+  lastWheel=now;
+},{passive:true});
+let touch;
+$('#stage').ontouchstart=e=>{touch=e.touches.length===1?e.touches[0]:null};
+$('#stage').ontouchend=e=>{
+  if(!touch)return;
+  const end=e.changedTouches[0],diff=touch.clientY-end.clientY;
+  if(Math.abs(diff)>Math.max(55,Math.abs(touch.clientX-end.clientX))&&chapter+Math.sign(diff)<slides.length)manual(chapter+Math.sign(diff));
+  touch=null;
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden && playing)play(false)});
+reduced.addEventListener('change',()=>{if(reduced.matches && chapter>=0)play(false)});
+const cache=new Map();
+async function request(user,year,signal) {
+  const key=user.toLowerCase()+'/'+year;
+  const cached=cache.get(key);
+  if(cached&&Date.now()-cached.time<600000)return cached.data;
+  if(apiOrigin || (!location.hostname.endsWith('.github.io') && location.pathname==='/' )){
+    const res=await fetch(apiOrigin+'/api/wrapped?'+new URLSearchParams({user,year}),{signal});
+    if(res.status!==503 && res.headers.get('Content-Type')?.includes('application/json')){
+      const result=await res.json();
+      if(!res.ok)throw new Error(result.error);
+      return result;
+    }
+  }
+  const data=await publicSummary(user,year,signal);
+  if(!data.sample.partial)cache.set(key,{time:Date.now(),data});
+  return data;
+}
+async function load(mock,gesture) {
+  const user=mock?'demo':$('#username').value.trim().replace(/^@/,'');
+  const year=Number($('#year').value);
+  if(!valid.test(user)){
+    $('#status').textContent='Usa de 1 a 39 letras, números o guiones.';return;
+  }
+  $('#submit').disabled=$('#demo').disabled=true;
+  $('#status').textContent='';
+  $('#target').textContent='@'+user;
+  $('#target').style.fontSize='min('+Math.min(10,130/user.length)+'vw,18dvh)';
+  $('#cover').hidden=true;$('#launch').hidden=false;
+  scene(-2);
+  explicitlyPaused=false;
+  const autoplay=gesture&&!reduced.matches;
+  if(autoplay){track(score.length-1);listen()}
+  try{
+    [data]=await Promise.all([
+      mock?mockData(user,year):request(user,year,AbortSignal.timeout(16000)),
+      new Promise(resolve=>setTimeout(resolve,reduced.matches?0:1450))
+    ]);
+    isDemo=mock;facts=insights(data);
+    const query=new URLSearchParams(mock?{mock:'1',year}:{user,year});
+    history.replaceState(null,'','?'+query);
+    $('#launch').hidden=true;$('#story').hidden=$('#exit').hidden=false;
+    document.body.classList.add('in-story');
+    profile();show(0);play(autoplay&&!document.hidden);$('#stage').focus();
+  }catch(error){
+    music.pause();scene(-1);
+    $('#launch').hidden=true;$('#cover').hidden=false;
+    $('#status').textContent=error.name==='TimeoutError'?'GitHub tardó demasiado. Vuelve a intentarlo.':
+      error instanceof TypeError?'No se pudo conectar con GitHub. Revisa tu conexión.':error.message;
+    $('#username').focus();
+  }finally{
+    $('#submit').disabled=$('#demo').disabled=false;
+  }
+}
+setSound(true);
+scene(-1);
+$('#download').onclick=()=>{
+  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
+  const ctx=canvas.getContext('2d');
+  poster(ctx);
+  ctx.textAlign='center';
+  function line(text,y,size,color='#faf8f2'){
+    ctx.fillStyle=color;ctx.font='bold '+size+'px Space, sans-serif';ctx.fillText(text,540,y,940);
+  }
+  line('GitHub Wrapped '+data.year,385,50);
+  line('@'+data.user.login+(isDemo?' · Demo':''),465,44);
+  line(data.persona.title,625,110,'#ff6035');
+  line(format(data.totals.commits)+' commits',760,98);
+  line(data.totals.pullRequests+' PRs  /  '+data.totals.issues+' issues  /  '+data.totals.newRepos+' repos nuevos',875,40);
+  const link=document.createElement('a');
+  link.download='Wrapped-'+data.user.login+'-'+data.year+'.png';link.href=canvas.toDataURL();link.click();
+};
+$('#search-form').onsubmit=e=>{e.preventDefault();load(false,true)};
+$('#demo').onclick=()=>load(true,true);
+$('#username').value=params.get('user')||'';
+if([...$('#year').options].some(opt=>opt.value===params.get('year')))$('#year').value=params.get('year');
+if(params.has('user')||params.get('mock')==='1')load(params.get('mock')==='1',false);

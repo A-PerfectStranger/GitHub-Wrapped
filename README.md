@@ -1,135 +1,62 @@
-# 🚀 GitHub Wrapped
+# GitHub Wrapped
 
-> Tu año en GitHub, contado como si fuera un show de fin de año.
+[**Escuchar mi año**](https://a-perfectstranger.github.io/GitHub-Wrapped/) · [Explorar la demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1) · [Pruebas y resultados](ACEPTACION.md)
 
-**GitHub Wrapped** convierte la actividad pública de cualquier usuario en una experiencia visual de una sola página, estilo “Wrapped”: métricas clave, hitos del año, palabras frecuentes de commits y una galaxia de repositorios animada.
+¿Cuántas veces subirías la Torre Eiffel si cada commit fuera un escalón? ¿Qué frase se convirtió en el estribillo de tus commits?
 
----
+Escribe el nombre de tu perfil u organización, elige el año y pulsa la flecha. En dos minutos y veinticuatro segundos pasarás de tu primer dato a un universo donde cada repositorio tiene su propia órbita.
 
-## ✨ ¿Qué hace?
+[![Portada de GitHub Wrapped con cintas de símbolos de código](docs/portada.jpg)](https://a-perfectstranger.github.io/GitHub-Wrapped/)
 
-Muestra 4 diapositivas navegables con teclado, scroll o enlaces:
+## Recorrido vertical
 
-1. **Resumen** → commits, PRs, issues, repos nuevos, lenguaje principal y personalidad.
-2. **Línea de tiempo** → primeros hitos, mejor mes, racha y repo más activo.
-3. **Palabras de commits** → nube de términos frecuentes.
-4. **Galaxia de repos** → planetas por repositorio con tamaño, color y órbitas según actividad.
+- Desliza hacia arriba o hacia abajo. En ordenador usa la rueda o las teclas **↓** y **↑**. La barra superior permite saltar a cualquier momento.
+- Pulsa **Espacio** para pausar o reanudar. Al volver a una escena, su canción empieza de nuevo. Si elegiste silencio o pausa, se conserva.
+- En los enlaces directos y con movimiento reducido, pulsa **▶** para empezar. **Esc** vuelve al formulario.
+- Toca un planeta o elige el repo en la lista. Los commits determinan el tamaño, el lenguaje aporta el color y la fecha del último push influye en la distancia al centro. Puedes descargar una postal PNG de 1080 × 1350.
 
-Todo en tema oscuro con acentos neón, responsive (desde 360px) y con soporte para `prefers-reduced-motion`.
+![Universo de la demo con el avatar central, planetas, anillos y polvo estelar](docs/universo.jpg)
 
----
+## La banda sonora
 
-## 🧩 Stack (mínimo y directo)
+Doce pistas instrumentales originales creadas con Sound acompañan las doce escenas. Cada una suena durante doce segundos en el recorrido automático.
 
-- **Frontend:** HTML + CSS + JavaScript (ES modules), sin build.
-- **Visualización por CDN (versiones fijas):**
-  - `d3@7.9.0`
-  - `d3-cloud@1.2.7`
-- **Backend:** función serverless en `api/wrapped.js`.
-- **Auth GitHub:** GitHub App (JWT firmado con `node:crypto`), token de instalación solo en servidor.
-
-No hay cuentas propias, base de datos ni login obligatorio.
-
----
-
-## ⚡ Desarrollo local
-
-Requiere **Node.js 22+**.
-
-```sh
-cp .env.example .env
-npm run dev
-```
-
-Abre:
-
-- `http://localhost:3000/?mock=1` → demo sin credenciales
-- `http://localhost:3000/?user=octocat&year=2025` → datos reales
-
-La demo `mock=1` usa datos ficticios para diseñar frontend sin tocar la API de GitHub.
-
----
-
-## ✅ Pruebas
-
-```sh
-npm test
-```
-
-Las pruebas cubren contrato API, JWT, caché, validaciones, procesamiento, rachas, personalidad y exclusión de detalles privados.
-
----
-
-## 🔐 Configurar la GitHub App
-
-1. Ve a **Settings → Developer settings → GitHub Apps → New GitHub App**.
-2. Define nombre y homepage de tu despliegue.
-3. **No** necesitas OAuth callback ni webhooks (desactiva Webhooks).
-4. Permisos de repositorio:
-   - **Contents: Read-only**
-   - **Metadata: Read-only**
-5. Instala la App solo en la cuenta del propietario y en repos públicos necesarios.
-6. Guarda:
-   - `App ID`
-   - `Installation ID`
-7. Genera una private key (PEM) y guárdala **solo** en variables de entorno del hosting.
-
-Variables requeridas:
-
-| Variable | Descripción |
+| Pistas | Lo que cuentan |
 | --- | --- |
-| `GITHUB_APP_ID` | ID numérico de la App |
-| `GITHUB_APP_INSTALLATION_ID` | ID de instalación |
-| `GITHUB_APP_PRIVATE_KEY` | PEM completo (con saltos de línea o `\n` escapados) |
+| Ignición · Vértigo | Tus commits, tu ritmo diario y el equivalente en escalones. |
+| Enlace · Racha | PRs integrados, issues, repos nuevos y el calendario interactivo. |
+| Gravedad · Desvelo | Tu mejor racha en vueltas a la Tierra y la hora con más commits en UTC. |
+| Domingo · Prisma | Tu fin de semana convertido en teclas de piano y tus lenguajes principales. |
+| Glifo · Pulso | Tu frase más repetida, tu personalidad y el proyecto más activo. |
+| Eclipse · Órbita | Cuántos planetas tendría tu sistema y cómo se mueve cada uno. |
 
-> Nunca expongas estas variables en frontend ni subas claves al repositorio.
+## De dónde salen los números
 
----
+La web de GitHub Pages funciona sin iniciar sesión. Consulta la API pública de GitHub desde tu navegador. Prueba [un perfil personal](https://a-perfectstranger.github.io/GitHub-Wrapped/?user=A-PerfectStranger&year=2026) o [una organización](https://a-perfectstranger.github.io/GitHub-Wrapped/?user=github&year=2025).
 
-## ☁️ Despliegue en Vercel
+- **Totales anuales.** Para personas se busca por autor y para organizaciones por repositorios de la organización. El porcentaje de integración cuenta los PRs abiertos ese año que ya se integraron. La media diaria empieza en enero o al crear la cuenta y termina hoy o al cerrar el año.
+- **Muestra.** Los horarios, las rachas, el calendario, las frases y las órbitas usan hasta 100 commits públicos. Un día vacío puede tener actividad fuera de la muestra. Se muestran hasta 60 repos y se consultan los metadatos de los ocho principales. Los porcentajes de lenguajes se calculan por commits con lenguaje identificado. La demo usa datos ficticios y pondera por bytes.
+- **Frase.** Se buscan de dos a seis palabras seguidas en la primera línea, hasta 48 caracteres. Se omiten los mensajes de integración automáticos más comunes, enlaces, correos y hashes. Cada frase cuenta una sola vez por título y gana la más larga si hay empate. Si ninguna se repite, se indica.
+- **Límites.** GitHub puede limitar las consultas por dirección IP. Los resultados completos se reutilizan diez minutos en la pestaña. Si se alcanza el límite, espera unos minutos o abre la demo. Cuando la imagen no está disponible, aparece la inicial del perfil.
 
-1. Importa este repositorio en Vercel.
-2. Selecciona proyecto sin build custom (sin instalación adicional).
-3. Agrega variables de entorno para Preview/Production.
-4. Despliega y valida:
-   - `/?mock=1`
-   - `/?user=octocat&year=2025`
-   - `/?user=usuario-inexistente`
+## Las comparaciones
 
-Objetivo de rendimiento: cargar el resumen real en menos de 8 segundos (según latencia/API).
+Las equivalencias son imaginarias y parten de cantidades reales. Las fórmulas están en [story.js](viz/story.js) y [app.js](app.js).
 
----
+| Referencia | Cálculo |
+| --- | --- |
+| [Torre Eiffel](https://www.toureiffel.paris/en/the-monument/key-figures) | Un escalón por commit. Se cuentan subidas completas de 1665 escalones. |
+| [Estación Espacial Internacional · NASA](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/) | Unas 16 vueltas a la Tierra por día de racha. |
+| [Piano · Yamaha](https://www.yamaha.com/en/musical_instrument_guide/piano/trivia/trivia007.html) | Una tecla por commit de sábado o domingo, con 88 teclas por piano estándar. |
+| [Pulpos · Natural History Museum](https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-ways-how.html) | Un corazón por título que contiene la frase más común. Cada pulpo tiene tres. |
+| [Sistema solar · NASA](https://science.nasa.gov/solar-system/planets/) | Un planeta por repo visible, frente a los ocho del sistema solar. |
 
-## 🔎 API
+## Ejecutar y publicar
 
-`GET /api/wrapped?user=<login>&year=<YYYY>`
+Con Node.js 22.9 o superior, ejecuta `npm run dev` y abre [localhost:3000](http://localhost:3000). El cliente usa JavaScript, CSS y Canvas sin dependencias externas.
 
-- `year` opcional (por defecto año actual UTC)
-- `mock=1` devuelve datos de ejemplo
-- validación de usuario: `^[a-zA-Z0-9-]{1,39}$`
-- datos públicos únicamente
-- caché en éxito: `Cache-Control: s-maxage=3600, stale-while-revalidate=86400`
+1. Ejecuta `npm test` para validar datos, comparaciones, privacidad y música.
+2. Ejecuta `npm run pages` y publica el contenido de `_site/` en la raíz de `gh-pages`. La configuración de Pages debe apuntar a esa rama.
+3. Con la publicación disponible, integra la misma revisión en `main`. GitHub Actions compara los archivos servidos con los del repositorio. Para repetir esa prueba desde una red con acceso al sitio, usa `CHECK_PAGES=1 node --test test/pages.test.js`.
 
-Errores principales:
-
-- `400` entrada inválida
-- `404` usuario no encontrado
-- `429` límite de API
-- `503` App no configurada
-
----
-
-## 🛰️ Notas de producto
-
-- La app usa GraphQL para contribuciones anuales y REST para muestreo de commits por repo.
-- Los detalles de repos privados se filtran antes de construir visualizaciones.
-- Fechas y horarios se procesan en UTC para mantener reglas consistentes de personalidad.
-
----
-
-## 🛟 Soporte
-
-- **Support email (`SUPPORT_EMAIL`)**: `eduardoarcost6to@gmail.com`
-- **Repositorio**: [A-PerfectStranger/GitHub-Wrapped](https://github.com/A-PerfectStranger/GitHub-Wrapped)
-
-Proyecto independiente, sin afiliación oficial con GitHub ni Spotify.
+[Autor · @A-PerfectStranger](https://github.com/A-PerfectStranger) · [Licencia de Space Grotesk](assets/OFL.txt)
