@@ -1,47 +1,62 @@
 # GitHub Wrapped
 
-[Crear mi Wrapped](https://a-perfectstranger.github.io/GitHub-Wrapped/) · [Probar la demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1) · [Ver los criterios de aceptación](ACEPTACION.md)
+[**Escuchar mi año**](https://a-perfectstranger.github.io/GitHub-Wrapped/) · [Explorar la demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1) · [Pruebas y resultados](ACEPTACION.md)
 
-Escribe tu usuario de GitHub, elige el año y pulsa la flecha. Tu nombre abre una secuencia de ocho canciones que termina con tus repositorios en órbita alrededor de tu foto.
+¿Cuántas veces subirías la Torre Eiffel si cada commit fuera un escalón? ¿Qué frase se convirtió en el estribillo de tus commits?
 
-## La historia
+Escribe el nombre de tu perfil u organización, elige el año y pulsa la flecha. En dos minutos y veinticuatro segundos pasarás de tu primer dato a un universo donde cada repositorio tiene su propia órbita.
 
-| Pista | Lo que cuenta |
+[![Portada de GitHub Wrapped con cintas de símbolos de código](docs/portada.jpg)](https://a-perfectstranger.github.io/GitHub-Wrapped/)
+
+## Recorrido vertical
+
+- Desliza hacia arriba o hacia abajo. En ordenador usa la rueda o las teclas **↓** y **↑**. La barra superior permite saltar a cualquier momento.
+- Pulsa **Espacio** para pausar o reanudar. Al volver a una escena, su canción empieza de nuevo. Si elegiste silencio o pausa, se conserva.
+- En los enlaces directos y con movimiento reducido, pulsa **▶** para empezar. **Esc** vuelve al formulario.
+- Toca un planeta o elige el repo en la lista. Los commits determinan el tamaño, el lenguaje aporta el color y la fecha del último push influye en la distancia al centro. Puedes descargar una postal PNG de 1080 × 1350.
+
+![Universo de la demo con el avatar central, planetas, anillos y polvo estelar](docs/universo.jpg)
+
+## La banda sonora
+
+Doce pistas instrumentales originales creadas con Sound acompañan las doce escenas. Cada una suena durante doce segundos en el recorrido automático.
+
+| Pistas | Lo que cuentan |
 | --- | --- |
-| 01 · Ignición | Cuántos commits hiciste y a qué ritmo. |
-| 02 · Enlace | Cuántos pull requests abriste, qué porcentaje se integró y cuántos issues y repos creaste. |
-| 03 · Racha | Tus días activos, tu mejor mes y tu racha más larga. Toca un día para ver la cifra. |
-| 04 · Desvelo | A qué hora sueles hacer commits y cuánta actividad cae en fin de semana, en UTC. |
-| 05 · Prisma | Qué lenguajes destacan en tus repos más activos. |
-| 06 · Glifo | Las palabras que más repites en los títulos de tus commits. |
-| 07 · Pulso | Tu personalidad en GitHub y el proyecto con más commits. |
-| 08 · Órbita | Tu sistema solar. Toca un planeta o elige un repo en la lista para ver commits, lenguaje, estrellas y forks. |
+| Ignición · Vértigo | Tus commits, tu ritmo diario y el equivalente en escalones. |
+| Enlace · Racha | PRs integrados, issues, repos nuevos y el calendario interactivo. |
+| Gravedad · Desvelo | Tu mejor racha en vueltas a la Tierra y la hora con más commits en UTC. |
+| Domingo · Prisma | Tu fin de semana convertido en teclas de piano y tus lenguajes principales. |
+| Glifo · Pulso | Tu frase más repetida, tu personalidad y el proyecto más activo. |
+| Eclipse · Órbita | Cuántos planetas tendría tu sistema y cómo se mueve cada uno. |
 
-Cada escena dura 12 segundos y tiene su propia pista instrumental original creada con Sound. Los efectos cambian solos. La última escena se queda abierta para explorar los planetas y descargar tu tarjeta PNG de 1080 × 1350.
+## De dónde salen los números
 
-## Controles
+La web de GitHub Pages funciona sin iniciar sesión. Consulta la API pública de GitHub desde tu navegador. Prueba [un perfil personal](https://a-perfectstranger.github.io/GitHub-Wrapped/?user=A-PerfectStranger&year=2026) o [una organización](https://a-perfectstranger.github.io/GitHub-Wrapped/?user=github&year=2025).
 
-- Usa **← y →**, los botones o un gesto horizontal. También puedes saltar a una escena desde la barra de progreso.
-- Con **Espacio** pausas y reanudas la historia. Al volver a una escena, su pista empieza desde el principio. El botón de sonido conserva tu preferencia al cambiar de canción.
-- **Esc** vuelve a la portada. Los enlaces directos y las sesiones con movimiento reducido empiezan en pausa. Pulsa reproducir para iniciar la música.
+- **Totales anuales.** Para personas se busca por autor y para organizaciones por repositorios de la organización. El porcentaje de integración cuenta los PRs abiertos ese año que ya se integraron. La media diaria empieza en enero o al crear la cuenta y termina hoy o al cerrar el año.
+- **Muestra.** Los horarios, las rachas, el calendario, las frases y las órbitas usan hasta 100 commits públicos. Un día vacío puede tener actividad fuera de la muestra. Se muestran hasta 60 repos y se consultan los metadatos de los ocho principales. Los porcentajes de lenguajes se calculan por commits con lenguaje identificado. La demo usa datos ficticios y pondera por bytes.
+- **Frase.** Se buscan de dos a seis palabras seguidas en la primera línea, hasta 48 caracteres. Se omiten los mensajes de integración automáticos más comunes, enlaces, correos y hashes. Cada frase cuenta una sola vez por título y gana la más larga si hay empate. Si ninguna se repite, se indica.
+- **Límites.** GitHub puede limitar las consultas por dirección IP. Los resultados completos se reutilizan diez minutos en la pestaña. Si se alcanza el límite, espera unos minutos o abre la demo. Cuando la imagen no está disponible, aparece la inicial del perfil.
 
-## Qué datos usa
+## Las comparaciones
 
-La [versión de GitHub Pages](https://a-perfectstranger.github.io/GitHub-Wrapped/) consulta la API pública de GitHub desde el navegador. Puedes [abrir un perfil de ejemplo](https://a-perfectstranger.github.io/GitHub-Wrapped/?user=A-PerfectStranger&year=2026) sin iniciar sesión.
+Las equivalencias son imaginarias y parten de cantidades reales. Las fórmulas están en [story.js](viz/story.js) y [app.js](app.js).
 
-Los totales anuales son resultados de búsquedas públicas. El porcentaje de integración cuenta los PRs abiertos ese año que ya se han integrado al hacer la consulta. La media diaria usa el periodo desde el inicio del año o la creación de la cuenta, lo que ocurra después, hasta hoy o el cierre del año.
+| Referencia | Cálculo |
+| --- | --- |
+| [Torre Eiffel](https://www.toureiffel.paris/en/the-monument/key-figures) | Un escalón por commit. Se cuentan subidas completas de 1665 escalones. |
+| [Estación Espacial Internacional · NASA](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/) | Unas 16 vueltas a la Tierra por día de racha. |
+| [Piano · Yamaha](https://www.yamaha.com/en/musical_instrument_guide/piano/trivia/trivia007.html) | Una tecla por commit de sábado o domingo, con 88 teclas por piano estándar. |
+| [Pulpos · Natural History Museum](https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-ways-how.html) | Un corazón por título que contiene la frase más común. Cada pulpo tiene tres. |
+| [Sistema solar · NASA](https://science.nasa.gov/solar-system/planets/) | Un planeta por repo visible, frente a los ocho del sistema solar. |
 
-El calendario, los horarios, las palabras y los planetas se calculan sobre **hasta 100 commits públicos**. La historia indica el tamaño de la muestra. Un día vacío puede tener actividad fuera de ella. Las cifras pueden diferir del calendario de contribuciones de GitHub.
+## Ejecutar y publicar
 
-Se muestran hasta 60 repos. El tamaño del planeta refleja sus commits y su órbita depende de la fecha del último push. Los ocho repos más activos aportan los metadatos de lenguaje, estrellas y forks. Los porcentajes de lenguajes se ponderan por los commits con lenguaje identificado. La demo usa datos ficticios y pondera los lenguajes por bytes.
+Con Node.js 22.9 o superior, ejecuta `npm run dev` y abre [localhost:3000](http://localhost:3000). El cliente usa JavaScript, CSS y Canvas sin dependencias externas.
 
-Si GitHub limita las consultas, espera unos minutos o abre la demo. Cuando la foto no carga, el centro del sistema muestra tu inicial.
+1. Ejecuta `npm test` para validar datos, comparaciones, privacidad y música.
+2. Ejecuta `npm run pages` y publica el contenido de `_site/` en la raíz de `gh-pages`. La configuración de Pages debe apuntar a esa rama.
+3. Con la publicación disponible, integra la misma revisión en `main`. GitHub Actions compara los archivos servidos con los del repositorio. Para repetir esa prueba desde una red con acceso al sitio, usa `CHECK_PAGES=1 node --test test/pages.test.js`.
 
-## Desarrollo local
-
-Con Node.js 22.9 o superior, ejecuta `npm run dev` y abre [localhost:3000](http://localhost:3000). El cliente usa módulos de JavaScript, CSS y Canvas. Los audios y la fuente se sirven desde el proyecto.
-
-- `npm test` ejecuta las pruebas de datos, privacidad y archivos públicos.
-- `npm run pages` prepara la versión estática en `_site/`. Publica únicamente el contenido de esa carpeta en la raíz de `gh-pages`. En **Settings → Pages**, selecciona esa rama y la carpeta `/ (root)`.
-
-[Soporte](mailto:eduardoarcost6to@gmail.com) · [Licencia de Space Grotesk](assets/OFL.txt)
+[Autor · @A-PerfectStranger](https://github.com/A-PerfectStranger) · [Licencia de Space Grotesk](assets/OFL.txt)

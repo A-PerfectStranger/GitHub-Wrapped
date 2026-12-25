@@ -1,4 +1,4 @@
-import { wordsFrom, personality, mockData, milestones } from '../viz/stats.js';
+import { commonPhrase, wordsFrom, personality, mockData, milestones } from '../viz/stats.js';
 export { wordsFrom, personality, longestStreak, mockData } from '../viz/stats.js';
 import { createSign } from 'node:crypto';
 
@@ -66,8 +66,8 @@ async function collect(user, year) {
   }
   return { user: { login: profile.login, name: profile.name, avatarUrl: profile.avatarUrl, createdAt: profile.createdAt }, year,
     totals: { commits: c.totalCommitContributions, pullRequests: c.totalPullRequestContributions, issues: c.totalIssueContributions, reviews: c.totalPullRequestReviewContributions, newRepos: c.totalRepositoryContributions },
-    calendar, languages, repos, commitWords: wordsFrom(commits.map(item => item.commit.message)), hourHistogram,
-    timeline: milestones(calendar, repos, c), persona: personality(hourHistogram, weekends, sampled, languages, calendar), sample: { commits: commits.length, partial, timezone: 'UTC' } };
+    calendar, languages, repos, phrase: commonPhrase(commits.map(item => item.commit.message)), commitWords: wordsFrom(commits.map(item => item.commit.message)), hourHistogram,
+    timeline: milestones(calendar, repos, c), persona: personality(hourHistogram, weekends, sampled, languages, calendar), sample: { commits: commits.length, weekends, partial, timezone: 'UTC' } };
 }
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', 'https://a-perfectstranger.github.io');

@@ -1,3 +1,27 @@
+// Light arrives from the right in the texture, then turns towards the avatar.
+function texture(color,index){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=128;
+  const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(128,128);
+  ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+  const rgb=ctx.getImageData(0,0,1,1).data;
+  for(let i=0;i<128*128;i++){
+    const x=(i%128-63.5)/64,y=(Math.floor(i/128)-63.5)/64;
+    const z2=1-x*x-y*y;
+    if(z2<0)continue;
+    const z=Math.sqrt(z2),lat=y+.13*Math.sin(x*4+index)*z+.27*x;
+    const band=.82+.09*Math.sin(lat*32+index)+.075*Math.cos(lat*71)+.06*Math.sin(x*57+y*82);
+    const day=Math.max(0,.82*x+.59*z);
+    const limb=(1-z)**3;
+    for(let c=0;c<3;c++){
+      const shade=[11,10,32][c];
+      pixels.data[i*4+c]=shade+rgb[c]*band*(day+.09)+limb*(120+80*x)+68*day**4;
+    }
+    pixels.data[i*4+3]=Math.min(255,255*z*10);
+  }
+  ctx.putImageData(pixels,0,0);
+  return canvas;
+}
 const tau = 2 * Math.PI;
 export function renderGalaxy(container, repos, avatar, sampled) {
   const space=document.createElement('div'), surface=document.createElement('canvas');
@@ -23,53 +47,96 @@ export function renderGalaxy(container, repos, avatar, sampled) {
   const ctx=surface.getContext('2d');
   const sorted=repos.map((repo,i)=>({i,repo})).sort((a,b)=>(Date.parse(b.repo.lastPushed)||0)-(Date.parse(a.repo.lastPushed)||0));
   const max=Math.max(1,...repos.map(r=>r.commits));
-  let width,height,nodes=[],frame,phase=0,last=0,running=false;
+  const textures=repos.map((repo,i)=>texture(repo.color,i));
+  let width,height,nodes=[],frame,phase=0,last=0,running=false,sky,tilt;
   function setup() {
     width=surface.clientWidth;height=surface.clientHeight;
+    if(!width||!height)return;
     const scale=Math.min(devicePixelRatio,2);
     surface.width=width*scale;surface.height=height*scale;ctx.scale(scale,scale);
-    const reach=Math.min(width*.44,height*1.38);
-    const size=Math.min(width/25,22,height*.075);
-    const limit=height*.5-size-9;
-    const base=Math.min(sun.offsetWidth/2+size+12,limit);
+    const reach=Math.min(width*.424,height*1.52);
+    const size=Math.min(width*.04,34,height*.08);
+    const limit=height*.5-size-10;
+    const base=Math.min(sun.offsetWidth/2+size+16,limit);
+    tilt=width>height*1.4?-.115:-.24;
+    const maxB=Math.sqrt(Math.max(base**2,limit**2-(reach*Math.sin(tilt))**2));
     nodes=sorted.map(({i,repo},j)=>{
-      const f=sorted.length===1?.6:j/(sorted.length-1);
-      return {i,repo,a:base+(reach-base)*f,b:base+(limit-base)*f,
-        radius:4+size*Math.sqrt(repo.commits/max),angle:j*2.4+.32,speed:.42-.32*f};
+      const f=sorted.length===1?.64:j/(sorted.length-1);
+      const start=Math.min(reach,base*(width>height*1.4?1.86:1.16));
+      return {i,repo,a:start+(reach-start)*f,b:base+(maxB-base)*f,
+        radius:5+size*Math.sqrt(repo.commits/max),angle:j*2.4+.4,speed:.53-.38*f};
     });
+    // Render distant dust once, leaving the nearby asteroid belt in motion.
+    sky=document.createElement('canvas');sky.width=surface.width;sky.height=surface.height;
+    const bg=sky.getContext('2d');
+    bg.scale(scale,scale);bg.translate(width/2,height/2);
+    bg.rotate(tilt);bg.scale(width/height,1);
+    const cloud=bg.createRadialGradient(0,0,0,0,0,height*.49);
+    cloud.addColorStop(0,'#ffa04677');cloud.addColorStop(.27,'#b34caf47');
+    cloud.addColorStop(.68,'#3938bb40');cloud.addColorStop(1,'#21175500');
+    bg.fillStyle=cloud;bg.fillRect(-height/2,-height/2,height,height);
+    for(let i=0;i<4700;i++){
+      const t=i*8.13,r=height*.49*(i*.38277%1);
+      const a=t*.2+r/height*15;
+      const y=r*Math.sin(a)*(.47+.32*Math.cos(t));
+      bg.fillStyle=i%6?'#c8b5ff60':'#ffdeaec2';
+      bg.fillRect(r*Math.cos(a),y, .55, .6+i%3*.3);
+    }
     draw();
   }
   function draw(){
+    if(!sky)return;
     ctx.clearRect(0,0,width,height);
-    for(let i=1;i<230;i++){
-      ctx.fillStyle=i%5?'#60678988':'#c0e9ff';
-      ctx.fillRect((i*.61803%1)*width,(i*.41327%1)*height,1.4,1.4);
-    }
+    ctx.drawImage(sky,0,0,width,height);
     ctx.save();ctx.translate(width/2,height/2);
-    const corona=ctx.createRadialGradient(0,0,0,0,0,height*.48);
-    corona.addColorStop(0,'#6ffff746');corona.addColorStop(.4,'#5762ee22');corona.addColorStop(1,'#291a7600');
-    ctx.fillStyle=corona;ctx.fillRect(-height/2,-height/2,height,height);
-    for(const n of nodes) {
-      const angle=n.angle+phase*n.speed;
-      n.x=Math.cos(angle)*n.a;n.y=Math.sin(angle)*n.b;
-      ctx.beginPath();ctx.ellipse(0,0,n.a,n.b,0,0,tau);
-      ctx.strokeStyle=n.i===select.selectedIndex?'#99fbea88':nodes.length>20?'#9ea7ee22':'#9ea7ee55';ctx.stroke();
+    const sunRadius=sun.offsetWidth/2;
+    for(let j=0;j<48;j++){
+      ctx.beginPath();ctx.strokeStyle=j%4?'#ffbf5988':'#fff4b6';ctx.lineWidth=1.5;
+      const a=j*tau/48+phase*.22;
+      ctx.arc(0,0,sunRadius+5+4*Math.sin(j*4+phase*3),a,a+.095);ctx.stroke();
     }
-    for (const {i,x,y,radius:r,repo} of nodes) {
-      if(i%3===0){
-        ctx.beginPath();ctx.ellipse(x,y,1.58*r,.35*r,-.46,Math.PI,tau);
-        ctx.lineWidth=2;ctx.strokeStyle=repo.color;ctx.stroke();
+    const selected=select.selectedIndex;
+    for(const n of nodes){
+      const angle=n.angle+phase*n.speed;
+      const x=Math.cos(angle)*n.a,y=Math.sin(angle)*n.b;
+      n.x=x*Math.cos(tilt)-y*Math.sin(tilt);n.y=x*Math.sin(tilt)+y*Math.cos(tilt);
+      n.depth=Math.sin(angle);
+      ctx.beginPath();ctx.ellipse(0,0,n.a,n.b,tilt,0,tau);
+      ctx.strokeStyle=n.i===selected?'#ffeca4a8':nodes.length>20?'#c6dfff1a':'#c6dfff46';ctx.lineWidth=.9;ctx.stroke();
+      ctx.beginPath();ctx.ellipse(0,0,n.a,n.b,tilt,angle-.33,angle);
+      ctx.strokeStyle=n.repo.color;ctx.lineWidth=1.7;ctx.stroke();
+    }
+    const belt=nodes.find(n=>n.i===sorted[Math.floor(nodes.length*.6)].i);
+    ctx.save();ctx.rotate(tilt);
+    for(let j=0;j<450;j++){
+      const a=phase*.12+j*2.14,k=.96+.08*Math.sin(j*59);
+      ctx.fillStyle=j%4?'#f4bde855':'#82ecff99';
+      ctx.fillRect(belt.a*k*Math.cos(a),belt.b*k*Math.sin(a),1.3,1.3);
+    }
+    ctx.restore();
+    nodes.sort((a,b)=>a.depth-b.depth);
+    for(const n of nodes){
+      const {i,x,y,radius,repo}=n;
+      const r=radius*(1+.16*n.depth);
+      ctx.save();ctx.translate(x,y);
+      const ring=(start,end)=>{
+        for(const f of [1.27,1.39,1.53,1.6]){
+          ctx.beginPath();ctx.ellipse(0,0,r*f,r*f*.225,-.38,start,end);
+          ctx.lineWidth=r*.065;ctx.strokeStyle=f===1.39?'#fff9':repo.color+'be';ctx.stroke();
+        }
+      };
+      if(i%3===0)ring(Math.PI,tau);
+      ctx.save();ctx.rotate(Math.atan2(-y,-x));ctx.drawImage(textures[i],-r,-r,2*r,2*r);ctx.restore();
+      if(i%3===0)ring(0,Math.PI);
+      if(i===selected){
+        ctx.beginPath();ctx.lineWidth=1.5;ctx.strokeStyle='#fff';
+        for(let j=0;j<4;j++){
+          const a=j*tau/4+phase*.7;ctx.moveTo((r+6)*Math.cos(a),(r+6)*Math.sin(a));
+          ctx.arc(0,0,r+6,a,a+.55);
+        }
+        ctx.stroke();
       }
-      const shade=ctx.createRadialGradient(x-r*.4,y-r*.48,0,x,y,r);
-      shade.addColorStop(0,'#fff');shade.addColorStop(.46,repo.color);shade.addColorStop(1,'#17132c');
-      ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=shade;ctx.fill();
-      if(i%3===0){
-        ctx.beginPath();ctx.ellipse(x,y,1.58*r,.35*r,-.46,0,Math.PI);
-        ctx.strokeStyle='#fff9';ctx.stroke();ctx.lineWidth=1;
-      }
-      if(i===select.selectedIndex){
-        ctx.beginPath();ctx.arc(x,y,r+4,0,tau);ctx.strokeStyle='white';ctx.stroke();
-      }
+      ctx.restore();
     }
     ctx.restore();
   }

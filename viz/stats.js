@@ -58,6 +58,8 @@ export function mockData(user, year) {
   const hourHistogram = [26, 19, 12, 9, 4, 2, 1, 1, 2, 3, 5, 7, 4, 3, 5, 7, 8, 11, 12, 8, 8, 14, 23, 31];
   const sampled=hourHistogram.reduce((a,b)=>a+b);
   return { user: { login: user, name: 'Explorador del código', avatarUrl: './assets/demo.svg', createdAt: '2008-01-01T00:00:00Z' }, year, totals: { commits: 1472, pullRequests: 86, merged: 72, issues: 34, reviews: 57, newRepos: 8 }, calendar, languages, repos,
-    commitWords: ['orbit', 'design', 'release', 'components', 'accessibility', 'explore', 'performance', 'galaxy', 'styles', 'keyboard', 'deploy', 'readme', 'responsive', 'colors', 'cache', 'public', 'search', 'motion'].map((word, index) => ({ word, count: 60 - index * 3 })),
-    hourHistogram, timeline: milestones(calendar, repos), persona: personality(hourHistogram, 40, sampled, languages, calendar), sample: { commits: sampled, partial: false, timezone: 'UTC' } };
+    phrase: { text: 'ahora sí funciona', count: 18 }, commitWords: ['orbit', 'design', 'release', 'components', 'accessibility', 'explore', 'performance', 'galaxy', 'styles', 'keyboard', 'deploy', 'readme', 'responsive', 'colors', 'cache', 'public', 'search', 'motion'].map((word, index) => ({ word, count: 60 - index * 3 })),
+    hourHistogram, timeline: milestones(calendar, repos), persona: personality(hourHistogram, 40, sampled, languages, calendar), sample: { commits: sampled, weekends: 40, partial: false, timezone: 'UTC' } };
 }
+
+export {commonPhrase} from './wordcloud.js';

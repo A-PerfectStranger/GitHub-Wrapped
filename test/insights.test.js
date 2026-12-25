@@ -39,9 +39,9 @@ test('Demo hourly counts match the sample, independently of annual totals',()=>{
   assert.equal(facts.hour,23);
   assert.ok(facts.sampled<data.totals.commits);
 });
-test('Static publication includes eight different tracks and no server files',async()=>{
+test('Static publication includes twelve different tracks and no server files',async()=>{
   const tracks=files.filter(path=>path.endsWith('.mp3'));
-  assert.equal(new Set(tracks).size,8);
+  assert.equal(new Set(tracks).size,12);
   for(const path of files){
     assert.match(path,/^(?:index\.html|app\.js|style\.css|assets\/[\w.-]+|viz\/\w+\.js)$/);
     assert.ok((await stat(new URL('../'+path,import.meta.url))).size>0);

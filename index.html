@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0c0e">
   <meta name="description" content="Descubre tus commits, tus hitos y tus repositorios en órbita en tu resumen musical de GitHub.">
-  <title>GitHub Wrapped — Tu año en código</title>
+  <title>GitHub Wrapped — Así suena tu año</title>
   <link rel="icon" href="./assets/github.svg">
   <link rel="preload" href="./assets/space.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
@@ -17,7 +17,6 @@
     <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
-    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
   </svg>
   <audio id="music" loop preload="none" src="./assets/ignicion.mp3"></audio>
   <canvas id="scene" aria-hidden="true"></canvas>
@@ -31,8 +30,8 @@
   </header>
   <main>
     <section id="cover">
-      <h1>Tu año en<br>código<svg viewBox="0 0 100 100" aria-hidden="true" class="spark"><path d="M50 0v100M0 50h100M14.64 14.64l70.72 70.72m0-70.72L14.64 85.36"/></svg></h1>
-      <p>Tus commits, tus rachas y tus repos en 8 canciones.</p>
+      <h1>Así suena<br>tu año<svg viewBox="0 0 100 100" aria-hidden="true" class="spark"><path d="M50 0v100M0 50h100M14.64 14.64l70.72 70.72m0-70.72L14.64 85.36"/></svg></h1>
+      <p>Dale al play. Tus commits ponen el ritmo.</p>
       <form id="search-form">
         <label class="login"><span>@</span><input id="username" aria-label="Usuario de GitHub" placeholder="Usuario de GitHub" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" required aria-describedby="status"></label>
         <label class="year"><select id="year" aria-label="Año del resumen"></select><svg><use href="#chevron"/></svg></label>
@@ -43,10 +42,14 @@
     </section>
     <section id="launch" role="status" hidden><span id="target"></span><p>Preparando tu Wrapped…</p></section>
     <section id="story" hidden aria-label="Tu Wrapped">
+      <div id="progress" role="navigation" aria-label="Recorrido"></div>
       <div class="profile"><span id="avatar"></span><strong id="account"></strong><span id="source-label"></span></div>
       <div id="stage" tabindex="-1" aria-live="polite" aria-atomic="true">
         <section class="slide" id="resumen">
           <p>Este año hiciste</p><h2><span id="commits"></span> <em>commits</em></h2><p id="rate"></p>
+        </section>
+        <section class="slide" id="paris" hidden>
+          <h2 id="steps"></h2><p id="tower"></p>
         </section>
         <section class="slide" id="equipo" hidden>
           <p>Abriste</p><h2><span id="pulls"></span> <em>pull requests</em></h2>
@@ -57,30 +60,37 @@
           <div id="calendar"><div id="heatmap"></div><output id="day"></output></div>
           <p id="streak"></p>
         </section>
+        <section class="slide" id="estacion" hidden>
+          <p id="run"></p><h2 id="orbits"></h2><p id="station"></p>
+        </section>
         <section class="slide" id="horario" hidden>
-          <p>Tu hora punta en UTC</p><h2 id="hour"></h2>
-          <div id="hours" aria-hidden="true"></div><p id="rhythm"></p><p id="weekend"></p>
+          <h2 id="hour"></h2>
+          <div id="hours" aria-hidden="true"></div><p id="rhythm"></p>
+        </section>
+        <section class="slide" id="finde" hidden>
+          <h2 id="keys"></h2><p id="weekend"></p><p id="piano"></p>
         </section>
         <section class="slide" id="lenguajes" hidden>
-          <p id="lang-lead"></p><h2 id="language"></h2>
+          <h2 id="language"></h2>
           <div id="mix"></div><p id="languages"></p><small id="basis"></small>
         </section>
-        <section class="slide" id="palabras" hidden>
-          <p>Tu palabra más repetida</p><h2 id="word"></h2>
-          <p id="favorite"></p><div id="wordcloud"></div>
+        <section class="slide" id="frase" hidden>
+          <h2 id="quote"></h2><p id="favorite"></p><p id="joke"></p>
         </section>
         <section class="slide" id="identidad" hidden>
-          <p>Tu personalidad en GitHub</p><h2 id="persona"></h2>
+          <h2 id="persona"></h2>
           <p id="reason"></p><p id="top"></p>
         </section>
+        <section class="slide" id="planetas" hidden>
+          <h2 id="worlds"></h2><p id="comparison"></p>
+        </section>
         <section class="slide" id="galaxia" hidden>
-          <h2>Tu sistema solar</h2><p id="planets"></p>
+          <p id="universe"></p>
           <div id="galaxy"></div>
         </section>
       </div>
       <nav aria-label="Capítulos">
-        <div id="progress"></div>
-        <div class="track"><span id="counter"></span><span id="track"></span></div>
+        <div id="scope"></div>
         <div class="controls">
           <button id="prev" aria-label="Anterior"><svg class="left"><use href="#arrow"/></svg></button>
           <button id="toggle" aria-label="Pausar"><svg><use href="#pause"/></svg></button>
@@ -90,6 +100,6 @@
       </nav>
     </section>
   </main>
-  <footer><span><svg><use href="#lock"/></svg>Solo datos públicos de GitHub</span><a href="mailto:eduardoarcost6to@gmail.com">eduardoarcost6to@gmail.com <svg class="external"><use href="#arrow"/></svg></a></footer>
+  <footer><a href="https://github.com/A-PerfectStranger" target="_blank" rel="noreferrer">@A-PerfectStranger <svg class="external"><use href="#arrow"/></svg></a></footer>
 </body>
 </html>

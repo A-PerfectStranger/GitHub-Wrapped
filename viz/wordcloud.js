@@ -1,15 +1,28 @@
-const palette = ['#ff4767','#f4ede3','#c487ff','#ff9d64','#ff91bc'];
-export function renderWords(container, words) {
-  container.replaceChildren();
-  const limit=innerWidth<680||innerHeight<590?9:16;
-  for (const [i, {word,count}] of words.slice(1,limit).entries()) {
-    const span = document.createElement('span');
-    span.className='word';
-    span.textContent=word.length>18?word.slice(0,17)+'…':word;
-    span.style.color=palette[i%palette.length];
-    span.style.fontSize='calc(12px + min(3.4vw, 4.3dvh) * '+count/words[0].count+')';
-    span.style.animationDelay=i*55+'ms';
-    span.title=word+' · '+count+(count===1?' aparición':' apariciones');
-    container.append(span);
+// Count a contiguous phrase at most once per subject. Favor the longer one on ties.
+export function commonPhrase(messages){
+  const counts=new Map();
+  let best=null;
+  for(const message of messages){
+    const subject=message.split('\n')[0].normalize('NFC').slice(0,240)
+      .replace(/^[a-z]+(?:\([^)]*\))?!?:\s*/i,'').trim();
+    if(/^merge (?:pull request #\d+|(?:remote-tracking )?branch |tag )/i.test(subject))continue;
+    const seen=new Set();
+    for(const fragment of subject.split(/https?:\/\/\S+|\b[0-9a-f]{7,}\b|[.!?;]|\S+@\S+/gi)){
+      const words=fragment.match(/[\p{L}][\p{L}\p{M}\d_-]*/gu)??[];
+      for(let i=0;i<words.length-1;i++){
+        for(let length=2;length<=6&&i+length<=words.length;length++){
+          const text=words.slice(i,i+length).join(' ');
+          if(text.length>48)break;
+          const key=text.toLowerCase();
+          if(seen.has(key))continue;
+          seen.add(key);
+          const entry=counts.get(key)??{text,count:0,length};
+          entry.count++;
+          counts.set(key,entry);
+          if(!best||entry.count>best.count||entry.count===best.count&&entry.length>best.length)best=entry;
+        }
+      }
+    }
   }
+  return best?{text:best.text,count:best.count}:null;
 }
