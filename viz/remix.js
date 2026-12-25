@@ -28,16 +28,23 @@ export function highlights(data,facts,turn){
   const pick=items=>items.length?items[turn%items.length]:null;
   const decimal=n=>n.toLocaleString('es-ES',{maximumFractionDigits:1});
   const daily=decimal(commits/span);
+  const beat=!commits?'':commits>=span?'Una media de '+daily+(daily==='1'?' commit':' commits')+' al día.':
+    'De media, un commit cada '+amount(Math.round(span/commits),'día')+'.';
+  const duration=[commits>=60?amount(Math.floor(commits/60),'hora'):'',commits%60?amount(commits%60,'minuto'):''].filter(Boolean).join(' y ');
   const rate=commits?pick([
-    commits>=span?'Una media de '+daily+(daily==='1'?' commit':' commits')+' al día.':
-      'De media, un commit cada '+amount(Math.round(span/commits),'día')+'.',
-    'Si cada commit durara un minuto, la sesión sumaría '+amount(Math.floor(commits/60),'hora')+' y '+amount(commits%60,'minuto')+'.',
-    'El recuento cubre '+amount(span,'día')+'. En ese tiempo también hubo '+amount(pullRequests,'pull request')+'.'
-  ]):pick(['No encontramos commits públicos en '+data.year+'.','El contador de commits públicos se quedó a cero.']);
+    beat+' El metrónomo se llama Git.',
+    'A un minuto por commit, el concierto duraría '+duration+'. Sin contar los bises.',
+    'Un aplauso por commit. ¿Alguien tiene crema de manos?',
+    'Si cada commit fuera una página, el libro tendría '+amount(commits,'página')+'. ¿Prólogo o directamente al bug?',
+    'El recuento cubre '+amount(span,'día')+'. El historial de Git tiene mejor memoria que el grupo de chat.'
+  ]):pick(['Cero commits públicos en '+data.year+'. Hoy el teclado hace playback.',
+    'Sin commits públicos a la vista. El cursor ensaya en solitario.',
+    'No encontramos commits públicos. Hasta las giras tienen descansos.']);
   const collaboration=pick([
-    amount(issues,'issue')+' y '+amount(newRepos,'repo nuevo','repos nuevos')+'.',
-    'En total, '+(issues+pullRequests)+' entre issues y pull requests.',
-    'El año dejó '+amount(newRepos,'repositorio nuevo','repositorios nuevos')+' y '+amount(issues,'issue')+'.'
+    amount(issues,'issue')+' y '+amount(newRepos,'repo nuevo','repos nuevos')+'. El reparto de esta temporada.',
+    'Entre issues y pull requests suman '+(issues+pullRequests)+'. Menos mal que GitHub lleva la cuenta.',
+    'El año dejó '+amount(newRepos,'repositorio nuevo','repositorios nuevos')+' y '+amount(issues,'issue')+'. El guion ya está en el historial.',
+    'En los créditos también aparecen los issues ('+issues+') y los repos nuevos ('+newRepos+').'
   ]);
   const units=n=>data.publicSearch?amount(n,'commit'):amount(n,'contribución','contribuciones');
   const calendar=active?pick([
@@ -50,36 +57,13 @@ export function highlights(data,facts,turn){
   const count=turn%3===0?top:hours.slice(start,start+12).reduce((a,b)=>a+b,0);
   const clock=sampled?(turn%3===0?String(hour).padStart(2,'0')+':00':decimal(count*100/sampled)+'%'):'—';
   const period=turn%3===0?'en la hora punta':start?'entre las 12:00 y las 23:59':'entre las 00:00 y las 11:59';
-  const rhythm=sampled?count+' de '+amount(sampled,'commit')+' '+period+' UTC.':'Sin horarios disponibles.';
+  const timing=pick(['El reloj pide un bis.','El día aún no ha llegado al intermedio.','Se cierra el telón a medianoche.',
+    'La hora punta, sin atasco.','Turno de mañana. El café es opcional.','Segunda mitad del día, prórroga incluida.']);
+  const rhythm=sampled?count+' de '+amount(sampled,'commit')+' '+period+' UTC. '+(count?timing:'El reloj se tomó un descanso.'):'Sin horarios disponibles.';
   const windowSize=turn%3===0?1:12;
   const phrases=data.phrases?.length?data.phrases:data.phrase?[data.phrase]:[];
   const phrase=pick(phrases);
   const repo=pick(data.repos.slice(0,4));
   return {rate,collaboration,calendar,clock,rhythm,start,windowSize,repo,phrase,
     mostCommon:phrase?.count===phrases[0]?.count};
-}
-
-export async function chart(){
-  try{
-    const response=await fetch('https://itunes.apple.com/es/rss/topsongs/limit=50/json',{
-      credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4000)
-    });
-    if(!response.ok)return [];
-    const {feed}=await response.json();
-    const songs=new Map();
-    for(const entry of feed.entry){
-      const title=entry?.['im:name']?.label,artist=entry?.['im:artist']?.label,url=entry?.id?.label;
-      if(typeof title!=='string'||!title.trim()||typeof artist!=='string'||!artist.trim()||
-        typeof url!=='string'||!url.startsWith('https://music.apple.com/'))continue;
-      const key=(title+' '+artist).toLowerCase();
-      if(!songs.has(key))songs.set(key,{title,artist,url});
-    }
-    return [...songs.values()];
-  }catch{return []}
-}
-
-export function suggestions(songs,turn){
-  const size=Math.min(songs.length,score.length);
-  const stride=songs.length>score.length?score.length:1;
-  return Array.from({length:size},(_,i)=>songs[(turn*stride+i)%songs.length]);
 }

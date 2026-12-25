@@ -17,42 +17,78 @@ export const score = [
 export function amount(n,one,many=one+'s'){
   return n.toLocaleString('es-ES')+' '+(n===1?one:many);
 }
-export function stairs(n,alternate=false){
+export function stairs(n,turn=0){
   const laps=Math.floor(n/1665),left=1665-n%1665;
-  if(alternate&&!laps)return 'A un escalón por commit, ya llevas el '+Math.floor(n*100/1665)+'% de los 1665 escalones de la Torre Eiffel.';
-  if(alternate)return 'A un escalón por commit, la cuenta marca '+amount(laps,'subida completa','subidas completas')+' a la Torre Eiffel. Para la siguiente '+(left===1?'falta un escalón':'faltan '+amount(left,'escalón','escalones'))+'.';
-  if(!n)return 'La Torre Eiffel tiene 1665 escalones. Hoy vamos en ascensor.';
-  if(!laps)return 'Con un escalón por commit, te '+(left===1?'faltaría uno':'faltarían '+left)+' para subir los 1665 de la Torre Eiffel. ¿Día de piernas?';
-  return 'Con un escalón por commit, subirías la Torre Eiffel '+amount(laps,'vez','veces')+' completa'+(laps===1?'':'s')+'. Tus gemelos agradecen el teclado.';
+  if(!n)return [
+    'La Torre Eiffel tiene 1665 escalones. Hoy vamos en ascensor.',
+    'Un escalón por commit. Desde la planta baja también se ve París.',
+    'Cero escalones. El contador de pasos aprueba este descanso.'
+  ][turn%3];
+  const progress=laps?'Subirías la Torre Eiffel '+amount(laps,'vez','veces')+'.':
+    'Para subir los 1665 escalones de la Torre Eiffel te '+(left===1?'faltaría uno':'faltarían '+left)+'.';
+  const finish=['Tus pantorrillas agradecen la simulación.','¿Quién dejó el portátil abajo?',
+    'El ascensor acaba de abrir una incidencia.','Por suerte, volver a bajar es gratis.'];
+  return 'Un escalón por commit. '+progress+' '+finish[turn%finish.length];
 }
-export function piano(n,weekdays=false){
-  if(weekdays){
-    if(!n)return 'En esta muestra, el piano solo sonó el fin de semana.';
-    if(n<=88)return 'Una tecla por commit. Eso cubre el '+Math.round(n*100/88)+'% de un piano de 88 teclas.';
-    return 'A una tecla por commit, ya tienes '+amount(Math.floor(n/88),'piano')+' de 88 teclas y '+amount(n%88,'tecla')+' para el siguiente.';
-  }
-  if(!n)return 'En la muestra no hay commits de fin de semana. El piano descansa.';
-  if(n===88)return 'Una tecla por commit y tienes las 88 de un piano. Ya puedes dar el concierto.';
-  if(n<88)return 'Con una tecla por commit te '+(n===87?'falta una':'faltan '+(88-n))+' para las 88 de un piano. El lunes ensayamos.';
-  return 'A una tecla por commit, llenarías '+amount(Math.floor(n/88),'piano')+' de 88 teclas. El vecino pide auriculares.';
+
+export function piano(n,turn=0){
+  if(!n)return ['El piano descansa. Hasta los silencios cuentan en una partitura.',
+    'Ni una tecla. El vecino de abajo manda recuerdos.','Hoy toca un solo de pedal.'][turn%3];
+  const left=88-n;
+  const keys=left>0?'Para completar las 88 teclas de un piano '+(left===1?'falta una':'faltan '+left)+'.':
+    'Eso llena '+amount(Math.floor(n/88),'piano')+' de 88 teclas'+(n%88?' y deja '+amount(n%88,'tecla')+' para el siguiente.':'.');
+  const finish=['El vecino pide auriculares.','¿Dónde está la tecla Esc?','El pedal no cuenta como atajo.',
+    'Un piano estándar tiene 52 blancas y 36 negras.','Y aquí Ctrl + Z no borra las notas falsas.'];
+  return 'Una tecla por commit. '+keys+' '+finish[turn%finish.length];
 }
+
+function aside(text){
+  if(/\b(test|tests|pruebas?)\b/i.test(text))return 'El botón de «ejecutar todas» acaba de ponerse nervioso.';
+  if(/\b(fix|bugs?|corrige|arregla|funciona)\b/i.test(text))return 'El bug ha leído esto y se ha cambiado de carpeta.';
+  if(/\b(readme|docs|documentación)\b/i.test(text))return 'Un regalo para quien abra el repo en seis meses.';
+  if(/\b(css|diseño|design|estilos?|contraste)\b/i.test(text))return 'Un píxel a la izquierda. Ahora sí. No, el otro.';
+  if(/\b(móvil|mobile|responsive)\b/i.test(text))return 'Todo iba bien hasta que alguien giró el teléfono.';
+  if(/órbitas?|planetas?|galax/i.test(text))return 'Houston, el cambio ya está en órbita.';
+  if(/\b(license|licencia)\b/i.test(text))return 'El único tema del disco que viene con letra pequeña.';
+  return '¿Y si le ponemos este título al disco?';
+}
+
 export function refrain(phrase,mostCommon=true,turn=0){
-  if(!phrase)return turn%2?['Sin letra','No encontramos una frase en los títulos disponibles.','Esta vez toca un solo instrumental.']:
-    ['Sin estribillo','Sin frases de dos a seis palabras en la muestra.','Tu pulpo sigue esperando la letra.'];
+  if(!phrase){
+    const titles=['Sin estribillo','Versión instrumental','Pausa dramática','Micrófono apagado'];
+    const jokes=['Hoy canta el ventilador del portátil.','El teclado se ha pedido un solo.',
+      'Hasta el cursor parpadea con intriga.','El mensaje quedó en el camerino.'];
+    return [titles[turn%4],'No hay una frase breve que citar en los títulos de la muestra.',jokes[turn%4]];
+  }
   const {text,count}=phrase;
+  const quote='«'+text+'»';
   if(count===1){
-    const frequency=mostCommon?'Una frase de tus commits. Ninguna se repitió.':'Esta frase aparece en un solo título de la muestra.';
-    return ['«'+text+'»',frequency,turn%2?'Una sola toma. Sin estribillo.':'Ni un bis. Un pulpo tiene tres corazones y acabas de romperle los tres.'];
+    const jokes=[aside(text),'Una sola toma. Ni los grupos en directo se atreven a tanto.',
+      'Edición limitada. Solo queda una copia en esta muestra.','Un cameo digno de los créditos finales.',
+      'El público pide otra. Git dice que hasta aquí.','Encontramos la pista oculta del disco.'];
+    return [quote,mostCommon?'Las frases elegidas aparecen una sola vez. Ninguna se repitió.':
+      'Esta frase aparece en un solo título de la muestra.',jokes[turn%jokes.length]];
   }
   const hearts=count%3,animals=Math.floor(count/3);
-  const joke=animals?'Un pulpo tiene tres corazones. A uno por repetición, te alcanza para '+amount(animals,'pulpo')+(hearts?' y te '+(hearts===1?'sobra uno':'sobran dos'):'')+'.':
-    'Dos repeticiones, dos corazones. A un pulpo todavía le faltaría uno.';
-  const frequency=(mostCommon?'Una de las frases más frecuentes. Aparece en ':'Esta frase apareció en ')+amount(count,'commit')+'.';
-  return ['«'+text+'»',frequency,turn%2?'A un latido por título, el ritmo suma '+amount(count,'latido')+'.':joke];
+  const octopus=animals?'Un pulpo tiene tres corazones. A uno por título, '+(animals===1?'sale un pulpo':'salen '+amount(animals,'pulpo'))+(hearts?' y te '+(hearts===1?'sobra uno':'sobran dos'):'')+'.':
+    'Un corazón por título y tenemos dos. Al pulpo le falta el tercero.';
+  const jokes=[octopus,aside(text),'Esto ya tiene estribillo. Solo falta que alguien entre a tiempo.',
+    'Git guarda el historial. El público se aprende el coro.',
+    'Primera aparición y '+amount(count-1,'bis','bises')+'. A este paso hay que alquilar un estadio.',
+    'Si cada aparición durara un segundo, el coro duraría '+amount(count,'segundo')+'.',
+    'El autocompletado ya se la sabe de memoria.'];
+  const frequency=(mostCommon?'Una de las frases más frecuentes. Aparece en ':'Aparece en ')+amount(count,'título')+' de la muestra.';
+  return [quote,frequency,jokes[turn%jokes.length]];
 }
-export function planets(n){
-  if(!n)return 'No encontramos repos con commits. Tu estrella tiene sitio para el primero.';
-  if(n===8)return 'Empate con el sistema solar. Con la ventaja de que tú puedes añadir otro mañana.';
-  if(n<8)return 'Te '+(n===7?'falta uno':'faltan '+(8-n))+' para igualar los ocho del sistema solar. Plutón pide una revisión.';
-  return 'Tienes '+(n-8)+' más que los ocho del sistema solar. Plutón quiere hacer un fork.';
+
+export function planets(n,turn=0){
+  if(!n)return ['Sin repos visibles. Hay sitio para el primer planeta.',
+    'El telescopio no encontró repos. Probemos con otra fecha.',
+    'Sin planetas a la vista. La estrella se queda con todo el espacio.'][turn%3];
+  const comparison=n===8?'Empate con los ocho planetas del sistema solar.':n<8?
+    'Te '+(n===7?'falta uno':'faltan '+(8-n))+' para igualar los ocho del sistema solar.':
+    'Tienes '+(n-8)+' más que los ocho del sistema solar.';
+  const finish=['Plutón pide una revisión.','Cada repo es un planeta. Los bugs viajan de polizones.',
+    'Por aquí, hacer un fork es crear un mundo.','En Mercurio el resumen anual llegaría cada 88 días terrestres.'];
+  return comparison+' '+finish[turn%finish.length];
 }
