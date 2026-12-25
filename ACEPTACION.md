@@ -17,6 +17,14 @@
 | Gestionar errores y proteger las credenciales | Cumple | Una cuenta inexistente mostró «Usuario no encontrado». Se probaron límites y años vacíos. El paquete contiene 26 recursos de la aplicación y un archivo .nojekyll. |
 | Comprobar GitHub Pages | Despliegue correcto | GitHub completó el despliegue de 632c940. La prueba de integración en cada push a main comprueba las respuestas HTTP y compara los 26 recursos byte a byte. |
 
+## Verificación local de los recorridos variables
+
+La tabla anterior corresponde al despliegue previo. Para los cambios locales, la comprobación en Chromium cubrió las doce escenas en 360 × 640, 390 × 844, 812 × 375, 1280 × 720 y 768 × 1024. La consulta pública de A-PerfectStranger para 2026 tardó 2,94 segundos y devolvió 137 commits anuales en esa prueba.
+
+- Al repetir la demo, las doce pistas cambiaron de escena y los doce enlaces a Apple Music cambiaron. Al retroceder se conservaron la pista, el enlace y la frase del recorrido.
+- La pausa y el silencio funcionaron. Con la solicitud a iTunes bloqueada, se ocultó la recomendación y continuó la reproducción local.
+- Las pruebas de datos comprueban conteos, empates, frases únicas, años sin actividad, respuestas parciales y la separación entre muestra y totales.
+
 ## Repetir la evaluación
 
-Ejecuta `npm test` para las 23 pruebas locales. La prueba de producción se ejecuta en GitHub Actions al actualizar main o con `CHECK_PAGES=1 node --test test/pages.test.js`. Para revisar la experiencia visual, abre la [demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1), pulsa reproducir, cambia de dirección, toca una fecha y selecciona un planeta. Prueba después una cuenta personal y una organización.
+Ejecuta `npm test` para las pruebas locales. La prueba de producción se ejecuta en GitHub Actions al actualizar main o con `CHECK_PAGES=1 node --test test/pages.test.js`. Para revisar la experiencia visual, abre la [demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1), pulsa reproducir, cambia de dirección, toca una fecha y selecciona un planeta. Prueba después una cuenta personal y una organización.

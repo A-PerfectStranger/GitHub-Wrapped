@@ -2,7 +2,7 @@
 
 [**Escuchar mi año**](https://a-perfectstranger.github.io/GitHub-Wrapped/) · [Explorar la demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1) · [Pruebas y resultados](ACEPTACION.md)
 
-¿Cuántas veces subirías la Torre Eiffel si cada commit fuera un escalón? ¿Qué frase se convirtió en el estribillo de tus commits?
+¿Cuántas veces subirías la Torre Eiffel si cada commit fuera un escalón? ¿Qué frases aparecen en los títulos de tus commits?
 
 Escribe el nombre de tu perfil u organización, elige el año y pulsa la flecha. En dos minutos y veinticuatro segundos pasarás de tu primer dato a un universo donde cada repositorio tiene su propia órbita.
 
@@ -11,6 +11,7 @@ Escribe el nombre de tu perfil u organización, elige el año y pulsa la flecha.
 ## Recorrido vertical
 
 - Desliza hacia arriba o hacia abajo. En ordenador usa la rueda o las teclas **↓** y **↑**. La barra superior permite saltar a cualquier momento.
+- En el universo, pulsa la flecha **↓** para volver a empezar con otra mezcla. También puedes recargar o consultar de nuevo el mismo perfil y año. Cambian las transiciones, los fondos, la música y los datos destacados. Por ejemplo, el calendario puede abrir con los días activos, el día de mayor actividad o el mejor mes. Las cifras de GitHub se conservan.
 - Pulsa **Espacio** para pausar o reanudar. Al volver a una escena, su canción empieza de nuevo. Si elegiste silencio o pausa, se conserva.
 - En los enlaces directos y con movimiento reducido, pulsa **▶** para empezar. **Esc** vuelve al formulario.
 - Toca un planeta o elige el repo en la lista. Los commits determinan el tamaño, el lenguaje aporta el color y la fecha del último push influye en la distancia al centro. Puedes descargar una postal PNG de 1080 × 1350.
@@ -19,16 +20,11 @@ Escribe el nombre de tu perfil u organización, elige el año y pulsa la flecha.
 
 ## La banda sonora
 
-Doce pistas instrumentales originales creadas con Sound acompañan las doce escenas. Cada una suena durante doce segundos en el recorrido automático.
+Las doce pistas instrumentales originales de Sound se mezclan en cada recorrido. Cada escena dura doce segundos y su animación sigue el tempo de la pista asignada. En la misma pestaña se guarda por perfil y año un contador y el orden de las pistas en `sessionStorage`. Así, al repetir, cada pista cambia de escena. Si el navegador bloquea el almacenamiento, la rotación se conserva mientras la página esté abierta.
 
-| Pistas | Lo que cuentan |
-| --- | --- |
-| Ignición · Vértigo | Tus commits, tu ritmo diario y el equivalente en escalones. |
-| Enlace · Racha | PRs integrados, issues, repos nuevos y el calendario interactivo. |
-| Gravedad · Desvelo | Tu mejor racha en vueltas a la Tierra y la hora con más commits en UTC. |
-| Domingo · Prisma | Tu fin de semana convertido en teclas de piano y tus lenguajes principales. |
-| Glifo · Pulso | Tu frase más repetida, tu personalidad y el proyecto más activo. |
-| Eclipse · Órbita | Cuántos planetas tendría tu sistema y cómo se mueve cada uno. |
+**Descubre en Apple Music** sugiere una canción por escena de la [lista de 50 éxitos de iTunes España](https://itunes.apple.com/es/rss/topsongs/limit=50/json). Al abrir el enlace se pausa el recorrido. La consulta a Apple se hace sin credenciales ni referencia a la URL del perfil. Si la lista falla, la música local sigue funcionando.
+
+Las [condiciones de Apple](https://performance-partners.apple.com/search-api) reservan las muestras de audio para la promoción del catálogo. La aplicación solo usa el título, el artista y el enlace oficial.
 
 ## De dónde salen los números
 
@@ -36,19 +32,19 @@ La web de GitHub Pages funciona sin iniciar sesión. Consulta la API pública de
 
 - **Totales anuales.** Para personas se busca por autor y para organizaciones por repositorios de la organización. El porcentaje de integración cuenta los PRs abiertos ese año que ya se integraron. La media diaria empieza en enero o al crear la cuenta y termina hoy o al cerrar el año.
 - **Muestra.** Los horarios, las rachas, el calendario, las frases y las órbitas usan hasta 100 commits públicos. Un día vacío puede tener actividad fuera de la muestra. Se muestran hasta 60 repos y se consultan los metadatos de los ocho principales. Los porcentajes de lenguajes se calculan por commits con lenguaje identificado. La demo usa datos ficticios y pondera por bytes.
-- **Frase.** Se buscan de dos a seis palabras seguidas en la primera línea, hasta 48 caracteres. Se omiten los mensajes de integración automáticos más comunes, enlaces, correos y hashes. Cada frase cuenta una sola vez por título y gana la más larga si hay empate. Si ninguna se repite, se indica.
+- **Frase.** Se buscan de dos a seis palabras seguidas en la primera línea, hasta 48 caracteres. Se omiten los mensajes de integración automáticos más comunes, enlaces, correos y hashes. Cada frase cuenta una sola vez por título. Se eligen hasta ocho por frecuencia y, en caso de empate, por longitud. El recorrido alterna entre ellas y muestra el recuento de la frase elegida. Si solo hay una, puede repetirse. Si no hay ninguna, se indica. Los comentarios se generan localmente y la demo utiliza ejemplos ficticios.
 - **Límites.** GitHub puede limitar las consultas por dirección IP. Los resultados completos se reutilizan diez minutos en la pestaña. Si se alcanza el límite, espera unos minutos o abre la demo. Cuando la imagen no está disponible, aparece la inicial del perfil.
 
 ## Las comparaciones
 
-Las equivalencias son imaginarias y parten de cantidades reales. Las fórmulas están en [story.js](viz/story.js) y [app.js](app.js).
+Las equivalencias son imaginarias y parten de cantidades reales. Las fórmulas están en [story.js](viz/story.js), [remix.js](viz/remix.js) y [app.js](app.js).
 
 | Referencia | Cálculo |
 | --- | --- |
 | [Torre Eiffel](https://www.toureiffel.paris/en/the-monument/key-figures) | Un escalón por commit. Se cuentan subidas completas de 1665 escalones. |
 | [Estación Espacial Internacional · NASA](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/) | Unas 16 vueltas a la Tierra por día de racha. |
-| [Piano · Yamaha](https://www.yamaha.com/en/musical_instrument_guide/piano/trivia/trivia007.html) | Una tecla por commit de sábado o domingo, con 88 teclas por piano estándar. |
-| [Pulpos · Natural History Museum](https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-ways-how.html) | Un corazón por título que contiene la frase más común. Cada pulpo tiene tres. |
+| [Piano · Yamaha](https://www.yamaha.com/en/musical_instrument_guide/piano/trivia/trivia007.html) | Una tecla por commit de lunes a viernes o de fin de semana, con 88 teclas por piano estándar. |
+| [Pulpos · Natural History Museum](https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-ways-how.html) | Un corazón por título que contiene la frase elegida. Cada pulpo tiene tres. |
 | [Sistema solar · NASA](https://science.nasa.gov/solar-system/planets/) | Un planeta por repo visible, frente a los ocho del sistema solar. |
 
 ## Ejecutar y publicar

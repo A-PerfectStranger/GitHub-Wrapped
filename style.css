@@ -263,3 +263,19 @@ footer a{font-size:14px;min-height:32px}
   #quote{font-size:min(12.8vw,10dvh)}
   #scope{max-width:86px}
 }
+.context{min-width:0}
+#recommendation{display:block;width:fit-content;max-width:100%;font-size:13px;line-height:1.4}
+#recommendation span{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--accent)}
+#recommendation svg{width:14px;height:14px}
+#song{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.daylight #recommendation span,.daylight #recommendation:hover{color:#a00838}
+@media(max-width:680px){
+  #recommendation{position:absolute;bottom:calc(100% + 5px);width:100%;display:flex;gap:6px;font-size:11px}
+  #recommendation span{font-size:11px;flex:none}
+  .in-story:has(#recommendation:not([hidden])) .slide{padding-bottom:max(16dvh,96px)}
+  .space canvas{height:39dvh}
+}
+@media(max-height:590px){
+  #recommendation{font-size:11px;line-height:1.1}
+  #recommendation span{font-size:10px}
+}

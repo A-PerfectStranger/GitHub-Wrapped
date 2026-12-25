@@ -1,4 +1,4 @@
-import { commonPhrase, wordsFrom, milestones, personality } from './stats.js';
+import { phraseSummary, wordsFrom, milestones, personality } from './stats.js';
 
 const colors = {JavaScript:'#f1e05a',TypeScript:'#3178c6',Python:'#3572A5',HTML:'#e34c26',CSS:'#663399',Java:'#b07219',Rust:'#dea584',Go:'#00ADD8',Ruby:'#701516',Dart:'#00B4AB',PHP:'#4F5D95',Shell:'#89e051',Swift:'#F05138',Kotlin:'#A97BFF',C:'#555555','C++':'#f34b7d','C#':'#178600',Vue:'#41b883',Jupyter:'#DA5B0B'};
 async function github(path, signal) {
@@ -57,7 +57,7 @@ export async function publicSummary(login, year, signal) {
   return {
     organization,user:{login:profile.login,name:profile.name,avatarUrl:profile.avatar_url,createdAt:profile.created_at},year,
     totals:{commits:commits.total_count,pullRequests:prs.total_count,merged:merged.incomplete_results?null:merged.total_count,issues:issues.total_count,newRepos:created.total_count},
-    repos, calendar, languages:ranked, hourHistogram:hours, phrase:commonPhrase(sample.map(c=>c.commit.message)), commitWords:wordsFrom(sample.map(c=>c.commit.message)),
+    repos, calendar, languages:ranked, hourHistogram:hours, ...phraseSummary(sample.map(c=>c.commit.message)), commitWords:wordsFrom(sample.map(c=>c.commit.message)),
     persona:personality(hours,weekends,sample.length,[],calendar),timeline:milestones(calendar,repos),
     sample:{commits:sample.length,weekends,partial,timezone:'UTC'},publicSearch:true
   };
