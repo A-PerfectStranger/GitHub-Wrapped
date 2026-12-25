@@ -22,7 +22,11 @@ if(!main && process.env.CHECK_PAGES!=='1'){
           const response=await fetch(url,{signal:AbortSignal.timeout(10000)});
           assert.equal(response.status,200,file);
           if(file.endsWith('.js'))assert.match(response.headers.get('content-type'),/javascript/);
-          if(file.endsWith('.mp3'))assert.match(response.headers.get('content-type'),/audio\/mpeg/);
+          // Pages uses audio/mp3 while the local server uses audio/mpeg.
+          if(file.endsWith('.mp3')){
+            const type=response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+            assert.ok(['audio/mpeg','audio/mp3'].includes(type),file+' has unexpected type '+type);
+          }
           const bytes=Buffer.from(await response.arrayBuffer());
           assert.ok(expected.equals(bytes),file+' does not match the build');
           break;
