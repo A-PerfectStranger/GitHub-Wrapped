@@ -1,9 +1,10 @@
+import { files } from './files.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import handler from '../api/wrapped.js';
 const root = resolve(import.meta.dirname, '..');
-const allowed = new Set(['index.html', 'style.css', 'app.js', 'assets/github.svg', 'assets/demo.svg', 'assets/space.woff2', 'assets/orbita.mp3', 'viz/stats.js', 'viz/public.js', 'viz/orb.js', 'viz/galaxy.js', 'viz/wordcloud.js', 'viz/timeline.js']);
+const allowed = new Set(files);
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/wrapped') return handler(req, res);

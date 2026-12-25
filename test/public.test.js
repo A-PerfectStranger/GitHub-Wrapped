@@ -17,11 +17,13 @@ test('Pages keeps public annual counts distinct from the commit sample, with no 
       repository:{full_name:hidden?'dev/hidden':'dev/open',private:hidden},
       commit:{author:{date:'2025-11-09T14:05:00Z'},message:hidden?'secret':'feat: orbit'}
     }))});
+    if(searchParams.get('q').includes('is:merged'))return Response.json({total_count:5});
     return Response.json({total_count:8});
   });
   const result=await publicSummary('dev',2025,AbortSignal.timeout(1000));
   assert.equal(result.totals.commits,209);
   assert.equal(result.totals.pullRequests,8);
+  assert.equal(result.totals.merged,5);
   assert.equal(result.sample.commits,1);
   assert.deepEqual(result.calendar,[{date:'2025-11-09',count:1}]);
   assert.equal(result.hourHistogram[14],1);

@@ -1,75 +1,47 @@
 # GitHub Wrapped
 
-[Crear mi Wrapped](https://a-perfectstranger.github.io/GitHub-Wrapped/) · [Ver la demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1) · [Criterios y resultados](ACEPTACION.md)
+[Crear mi Wrapped](https://a-perfectstranger.github.io/GitHub-Wrapped/) · [Probar la demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1) · [Ver los criterios de aceptación](ACEPTACION.md)
 
-Elige el efecto de tu planeta, escribe tu usuario y selecciona un año. La historia dura 48 segundos. Puedes pausarla, avanzar con las flechas, deslizar en el móvil o descargar una tarjeta PNG de 1080 × 1350.
+Escribe tu usuario de GitHub, elige el año y pulsa la flecha. Tu nombre abre una secuencia de ocho canciones que termina con tus repositorios en órbita alrededor de tu foto.
 
-1. **Resumen.** Commits, pull requests, issues, repos nuevos, lenguajes y personalidad.
-2. **Actividad.** Días activos, racha, hora punta UTC, recuento mensual e hitos.
-3. **Palabras.** Términos frecuentes en la primera línea de los mensajes de commit.
-4. **Sistema solar.** El avatar es el sol. Elige un planeta o un repositorio en la lista para ver su actividad, lenguaje, estrellas y forks.
+## La historia
 
-La banda sonora original empieza al pulsar el botón de sonido o iniciar el recorrido. Los enlaces directos se abren en pausa. Con movimiento reducido el avance es manual.
-
-## Probar con datos reales
-
-En [GitHub Pages](https://a-perfectstranger.github.io/GitHub-Wrapped/?user=A-PerfectStranger&year=2026) basta con un perfil personal público. Para trabajar en local usa Node.js 22.9+ y ejecuta `npm run dev`. Abre [localhost:3000](http://localhost:3000). La demo con `?mock=1` funciona incluso sin conexión a GitHub. El frontend usa módulos ES, Canvas y archivos locales, sin instalación de dependencias.
-
-| Fuente | Totales del año | Detalles |
-| --- | --- | --- |
-| Pages y desarrollo sin App | Búsqueda REST pública de commits, PR, issues y repos creados | Hasta 100 resultados de commits para calendario, rachas, palabras, planetas y hora. Porcentajes por commits con lenguaje principal conocido en los 8 repos principales |
-| Servidor con GitHub App | Calendario de contribuciones GraphQL, incluyendo revisiones | Hasta 60 planetas. Lenguajes por bytes en los 8 repos principales. Hasta 100 commits por repo para palabras y horarios |
-
-La búsqueda de commits y el calendario de contribuciones usan criterios de GitHub distintos. En Pages, los días activos y las rachas describen la muestra. Los totales provienen de `total_count` y pueden variar si GitHub devuelve una búsqueda parcial. En ambos modos, el lenguaje, las estrellas, los forks y el último push reflejan el estado actual del repo. GitHub limita las búsquedas anónimas por IP. Si alcanzas el límite, espera unos minutos.
-
-## Configurar una GitHub App privada
-
-La cuenta propietaria debe autorizar el registro y la instalación en GitHub. Ejecuta el asistente en el equipo donde abrirás el navegador. Si ya tienes una App o un archivo `.env`, usa la opción manual de abajo.
-
-1. Ejecuta `npm run app:setup` y abre [127.0.0.1:3456](http://127.0.0.1:3456).
-2. Pulsa **Registrar en GitHub**. Confirma la creación de la App privada en tu cuenta. Deja la terminal abierta hasta que GitHub vuelva a la página local. El asistente guarda el App ID y la clave PEM en un nuevo archivo `.env` con permisos de propietario.
-3. Sigue el enlace de instalación. Selecciona **Only select repositories** y elige únicamente este repo público. Así la instalación no tendrá acceso a tus repos privados.
-4. Ejecuta `npm run app:connect` para guardar el ID de la única instalación. Después ejecuta `npm run dev`.
-5. Abre [la consulta del servidor](http://localhost:3000/api/wrapped?user=A-PerfectStranger&year=2026). Comprueba que responde con JSON y estado 200. En [el resumen](http://localhost:3000/?user=A-PerfectStranger&year=2026) aparecerán las revisiones.
-
-### Configuración manual
-
-En [Developer settings → GitHub Apps](https://github.com/settings/apps) crea una App privada, con la URL de Pages como homepage. Desactiva webhooks y deja vacía la URL de callback de OAuth. Concede **Contents** y **Metadata** de solo lectura. Instálala en un repo público y genera una clave privada. Guarda el archivo PEM fuera del proyecto.
-
-Copia `.env.example` como `.env` y completa estos valores únicamente en tu equipo o servidor.
-
-| Variable | Dónde se obtiene |
+| Pista | Lo que cuenta |
 | --- | --- |
-| `GITHUB_APP_ID` | App ID numérico de General, distinto del Client ID |
-| `GITHUB_APP_PRIVATE_KEY` | PEM completo con saltos de línea escapados como `\n` en una sola línea |
-| `GITHUB_APP_INSTALLATION_ID` | Número al final de la URL al pulsar Configure en [Installed GitHub Apps](https://github.com/settings/installations) |
+| 01 · Ignición | Cuántos commits hiciste y a qué ritmo. |
+| 02 · Enlace | Cuántos pull requests abriste, qué porcentaje se integró y cuántos issues y repos creaste. |
+| 03 · Racha | Tus días activos, tu mejor mes y tu racha más larga. Toca un día para ver la cifra. |
+| 04 · Desvelo | A qué hora sueles hacer commits y cuánta actividad cae en fin de semana, en UTC. |
+| 05 · Prisma | Qué lenguajes destacan en tus repos más activos. |
+| 06 · Glifo | Las palabras que más repites en los títulos de tus commits. |
+| 07 · Pulso | Tu personalidad en GitHub y el proyecto con más commits. |
+| 08 · Órbita | Tu sistema solar. Toca un planeta o elige un repo en la lista para ver commits, lenguaje, estrellas y forks. |
 
-Reinicia el servidor tras cambiar estas variables. No compartas la PEM por chat ni la guardes en el código, el navegador, el repositorio o los archivos de Pages.
+Cada escena dura 12 segundos y tiene su propia pista instrumental original creada con Sound. Los efectos cambian solos. La última escena se queda abierta para explorar los planetas y descargar tu tarjeta PNG de 1080 × 1350.
 
-## Servidor y publicación
+## Controles
 
-GitHub Pages solo aloja archivos estáticos. Para usar GraphQL en producción, despliega el proyecto con la función Node `api/wrapped.js` en Vercel. Configura allí las tres variables anteriores. Para conectar Pages, pon solo el origen HTTPS de esa API en `apiOrigin` de `app.js` y vuelve a publicar. La función admite el origen de Pages del propietario y conserva el token de instalación en el servidor.
+- Usa **← y →**, los botones o un gesto horizontal. También puedes saltar a una escena desde la barra de progreso.
+- Con **Espacio** pausas y reanudas la historia. Al volver a una escena, su pista empieza desde el principio. El botón de sonido conserva tu preferencia al cambiar de canción.
+- **Esc** vuelve a la portada. Los enlaces directos y las sesiones con movimiento reducido empiezan en pausa. Pulsa reproducir para iniciar la música.
 
-`GET /api/wrapped?user=LOGIN&year=AAAA` usa el año UTC actual si omites el año. Devuelve 400 para datos inválidos, 404 si no existe la cuenta, 429 para límites y 503 si faltan las credenciales. Los éxitos usan caché compartida de una hora.
+## Qué datos usa
 
-Para actualizar la rama estática desde un clon con la rama remota `gh-pages`, ejecuta lo siguiente. Usa un directorio de trabajo nuevo para la publicación.
+La [versión de GitHub Pages](https://a-perfectstranger.github.io/GitHub-Wrapped/) consulta la API pública de GitHub desde el navegador. Puedes [abrir un perfil de ejemplo](https://a-perfectstranger.github.io/GitHub-Wrapped/?user=A-PerfectStranger&year=2026) sin iniciar sesión.
 
-```sh
-npm test
-npm run pages
-git fetch origin gh-pages
-git worktree add --detach ../wrapped-pages FETCH_HEAD
-cp -R _site/. ../wrapped-pages/
-git -C ../wrapped-pages add index.html app.js style.css assets viz .nojekyll
-git -C ../wrapped-pages diff --cached --stat
-git -C ../wrapped-pages commit -m "Actualizar GitHub Wrapped"
-git -C ../wrapped-pages push origin HEAD:gh-pages
-```
+Los totales anuales son resultados de búsquedas públicas. El porcentaje de integración cuenta los PRs abiertos ese año que ya se han integrado al hacer la consulta. La media diaria usa el periodo desde el inicio del año o la creación de la cuenta, lo que ocurra después, hasta hoy o el cierre del año.
 
-`npm run pages` copia la lista de recursos públicos en `_site/`. Revisa el diff antes de publicar. Los cambios en el servidor requieren su propio despliegue.
+El calendario, los horarios, las palabras y los planetas se calculan sobre **hasta 100 commits públicos**. La historia indica el tamaño de la muestra. Un día vacío puede tener actividad fuera de ella. Las cifras pueden diferir del calendario de contribuciones de GitHub.
 
-## Créditos y soporte
+Se muestran hasta 60 repos. El tamaño del planeta refleja sus commits y su órbita depende de la fecha del último push. Los ocho repos más activos aportan los metadatos de lenguaje, estrellas y forks. Los porcentajes de lenguajes se ponderan por los commits con lenguaje identificado. La demo usa datos ficticios y pondera los lenguajes por bytes.
 
-Música original «Órbita» creada con Sound. Space Grotesk se distribuye bajo [SIL OFL](assets/OFL.txt). Marca de GitHub vía Simple Icons. Proyecto independiente sin afiliación oficial con GitHub ni Spotify.
+Si GitHub limita las consultas, espera unos minutos o abre la demo. Cuando la foto no carga, el centro del sistema muestra tu inicial.
 
-[Repositorio](https://github.com/A-PerfectStranger/GitHub-Wrapped) · [eduardoarcost6to@gmail.com](mailto:eduardoarcost6to@gmail.com)
+## Desarrollo local
+
+Con Node.js 22.9 o superior, ejecuta `npm run dev` y abre [localhost:3000](http://localhost:3000). El cliente usa módulos de JavaScript, CSS y Canvas. Los audios y la fuente se sirven desde el proyecto.
+
+- `npm test` ejecuta las pruebas de datos, privacidad y archivos públicos.
+- `npm run pages` prepara la versión estática en `_site/`. Publica únicamente el contenido de esa carpeta en la raíz de `gh-pages`. En **Settings → Pages**, selecciona esa rama y la carpeta `/ (root)`.
+
+[Soporte](mailto:eduardoarcost6to@gmail.com) · [Licencia de Space Grotesk](assets/OFL.txt)

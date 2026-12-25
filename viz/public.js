@@ -16,11 +16,15 @@ export async function publicSummary(login, year, signal) {
   if (year < Number(profile.created_at.slice(0,4))) throw new Error('La cuenta todavía no existía ese año.');
   const range = year + '-01-01..' + year + '-12-31';
   const search = (kind,q,size=1) => github('/search/' + kind + '?' + new URLSearchParams({ q:q+' is:public', per_page:size }),signal);
-  const [commits,prs,issues,created] = await Promise.all([
+  const [commits,prs,issues,created,merged] = await Promise.all([
     search('commits', 'author:'+login+' author-date:'+range,100),
     search('issues','type:pr author:'+login+' created:'+range),
     search('issues','type:issue author:'+login+' created:'+range),
-    search('repositories','user:'+login+' created:'+range+' fork:true')
+    search('repositories','user:'+login+' created:'+range+' fork:true'),
+    search('issues','type:pr is:merged author:'+login+' created:'+range).catch(error=>{
+      if(signal.aborted)throw error;
+      return { incomplete_results:true };
+    })
   ]);
   const sample = commits.items.filter(c=>c.repository.private===false);
   const days=new Map(), counts=new Map(), hours=Array(24).fill(0);
@@ -34,7 +38,7 @@ export async function publicSummary(login, year, signal) {
   }
   const calendar = [...days].sort().map(([date,count])=>({date,count}));
   const languages = new Map();
-  let partial = [commits,prs,issues,created].some(result=>result.incomplete_results);
+  let partial = [commits,prs,issues,created,merged].some(result=>result.incomplete_results);
   const repos = await Promise.all([...counts].sort((a,b)=>b[1]-a[1]).slice(0,60).map(async ([name,commits],i)=>{
     let info = {};
     if(i<8) {
@@ -51,7 +55,7 @@ export async function publicSummary(login, year, signal) {
   const ranked=[...languages.values()].sort((a,b)=>b.commits-a.commits);
   return {
     user:{login:profile.login,name:profile.name,avatarUrl:profile.avatar_url,createdAt:profile.created_at},year,
-    totals:{commits:commits.total_count,pullRequests:prs.total_count,issues:issues.total_count,newRepos:created.total_count},
+    totals:{commits:commits.total_count,pullRequests:prs.total_count,merged:merged.incomplete_results?null:merged.total_count,issues:issues.total_count,newRepos:created.total_count},
     repos, calendar, languages:ranked, hourHistogram:hours, commitWords:wordsFrom(sample.map(c=>c.commit.message)),
     persona:personality(hours,weekends,sample.length,[],calendar),timeline:milestones(calendar,repos),
     sample:{commits:sample.length,partial,timezone:'UTC'},publicSearch:true
