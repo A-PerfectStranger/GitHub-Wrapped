@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07080d">
+  <meta name="description" content="Descubre tus commits, tus hitos y tus repositorios en órbita en tu resumen musical de GitHub.">
+  <title>GitHub Wrapped — Tu año en código</title>
+  <link rel="icon" href="./assets/github.svg">
+  <link rel="preload" href="./assets/space.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  </svg>
+  <audio id="music" src="./assets/orbita.mp3" loop preload="none"></audio>
+  <header>
+    <a class="brand" href="./"><img src="./assets/github.svg" alt="" width="36" height="36">GitHub Wrapped</a>
+    <div class="actions">
+      <button id="sound" aria-pressed="false" aria-label="Música"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="sound-label">Sonido</span></button>
+      <a class="source" href="https://github.com/A-PerfectStranger/GitHub-Wrapped" target="_blank" rel="noreferrer">Ver código <svg class="external"><use href="#arrow"/></svg></a>
+      <button id="exit" hidden>Salir <svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="cover">
+      <div class="copy">
+        <h1>Tu año en<br>código.<svg viewBox="0 0 100 100" class="spark" aria-hidden="true"><path d="M50 1v98M1 50h98M15 15l70 70m0-70L15 85"/></svg></h1>
+        <p class="intro">Descubre tus commits, tus mejores rachas y los repositorios que marcaron tu año en GitHub.</p>
+        <form id="search-form">
+          <div class="fields">
+            <label class="login"><span aria-hidden="true">@</span><input id="username" aria-label="Usuario de GitHub" placeholder="Usuario de GitHub" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" required aria-describedby="status"></label>
+            <label class="year"><select id="year" aria-label="Año del resumen"></select><svg><use href="#chevron"/></svg></label>
+          </div>
+          <div class="buttons">
+            <button class="primary" id="submit">Crear mi Wrapped <svg><use href="#arrow"/></svg></button>
+            <button type="button" id="demo"><svg><use href="#play"/></svg>Ver demo</button>
+          </div>
+          <p id="status" role="status"></p>
+        </form>
+      </div>
+      <div class="art">
+        <canvas id="orb" aria-hidden="true"></canvas>
+        <div id="effects" role="group" aria-label="Efecto del planeta">
+          <button aria-label="Efecto anterior"><svg class="left"><use href="#chevron"/></svg></button>
+          <button aria-label="Ondas" aria-pressed="true"><canvas></canvas></button>
+          <button aria-label="Plasma"><canvas></canvas></button>
+          <button aria-label="Estelas"><canvas></canvas></button>
+          <button aria-label="Relieve"><canvas></canvas></button>
+          <button aria-label="Eclipse"><canvas></canvas></button>
+          <button aria-label="Efecto siguiente"><svg><use href="#chevron"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <section id="story" hidden aria-label="Tu Wrapped">
+      <canvas id="ambience" aria-hidden="true"></canvas>
+      <div class="profile"><span id="avatar"></span><strong id="account"></strong><span id="source-label"></span></div>
+      <div id="stage" tabindex="-1">
+        <section class="slide" id="resumen">
+          <div class="lead"><p id="persona"></p><h2><span id="commits"></span> commits</h2><p id="reason"></p><div id="metrics"></div></div>
+          <div class="languages"><canvas id="soundscape" aria-hidden="true"></canvas><div id="languages"></div><small id="language-note"></small></div>
+        </section>
+        <section class="slide" id="linea" hidden>
+          <h2 id="days"></h2><p id="peak"></p>
+          <div id="months"></div><div id="timeline"></div>
+        </section>
+        <section class="slide" id="palabras" hidden>
+          <h2>En tus propias palabras</h2><p id="favorite"></p>
+          <div id="wordcloud"></div><small id="sample-note"></small>
+        </section>
+        <section class="slide" id="galaxia" hidden>
+          <h2>Tu sistema solar</h2><div id="galaxy"></div>
+          <small>Más commits, mayor tamaño. El lenguaje define el color y el último push, la órbita.</small>
+        </section>
+      </div>
+      <nav aria-label="Capítulos">
+        <button id="prev" aria-label="Anterior"><svg class="left"><use href="#chevron"/></svg></button>
+        <button id="toggle" aria-label="Pausar"><svg><use href="#pause"/></svg></button>
+        <div id="progress"></div>
+        <button id="next" aria-label="Siguiente"><svg><use href="#chevron"/></svg></button>
+        <button id="download">Descargar tarjeta <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
+      </nav>
+    </section>
+  </main>
+  <footer><span><svg><use href="#lock"/></svg>Solo datos públicos de GitHub</span><a href="mailto:eduardoarcost6to@gmail.com">eduardoarcost6to@gmail.com <svg class="external"><use href="#arrow"/></svg></a></footer>
+</body>
+</html>
