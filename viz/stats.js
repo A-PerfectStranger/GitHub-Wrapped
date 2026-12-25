@@ -55,8 +55,9 @@ export function mockData(user, year) {
   while (day.toISOString().slice(0, 10) <= end) { calendar.push({ date: day.toISOString().slice(0, 10), count: (++i % 11 === 0 ? 0 : (i * 7) % 13) }); day.setUTCDate(day.getUTCDate() + 1); }
   const languages = [{ name: 'JavaScript', color: '#f1e05a', bytes: 58000 }, { name: 'Python', color: '#3572A5', bytes: 26000 }, { name: 'CSS', color: '#563d7c', bytes: 16000 }];
   const repos = ['orbital', 'tiny-tools', 'after-hours', 'readme-garden', 'side-quest', 'dotfiles', 'weekend-lab', 'first-light'].map((name, index) => ({ name: `${user}/${name}`, stars: 136 - index * 17, forks: 21 - index * 3, commits: 310 - index * 36, language: languages[index % 3].name, color: languages[index % 3].color, lastPushed: new Date(Math.max(Date.UTC(year, 0, 1), Date.parse(end) - index * 14 * 86400000)).toISOString() }));
-  const hourHistogram = Array.from({ length: 24 }, (_, hour) => hour >= 22 || hour <= 4 ? 20 : 5);
-  return { user: { login: user, name: 'Explorador del código', avatarUrl: './assets/demo.svg', createdAt: '2008-01-01T00:00:00Z' }, year, totals: { commits: 1472, pullRequests: 86, issues: 34, reviews: 57, newRepos: 8 }, calendar, languages, repos,
+  const hourHistogram = [26, 19, 12, 9, 4, 2, 1, 1, 2, 3, 5, 7, 4, 3, 5, 7, 8, 11, 12, 8, 8, 14, 23, 31];
+  const sampled=hourHistogram.reduce((a,b)=>a+b);
+  return { user: { login: user, name: 'Explorador del código', avatarUrl: './assets/demo.svg', createdAt: '2008-01-01T00:00:00Z' }, year, totals: { commits: 1472, pullRequests: 86, merged: 72, issues: 34, reviews: 57, newRepos: 8 }, calendar, languages, repos,
     commitWords: ['orbit', 'design', 'release', 'components', 'accessibility', 'explore', 'performance', 'galaxy', 'styles', 'keyboard', 'deploy', 'readme', 'responsive', 'colors', 'cache', 'public', 'search', 'motion'].map((word, index) => ({ word, count: 60 - index * 3 })),
-    hourHistogram, timeline: milestones(calendar, repos), persona: personality(hourHistogram, 40, 225, languages, calendar), sample: { commits: 225, partial: false, timezone: 'UTC' } };
+    hourHistogram, timeline: milestones(calendar, repos), persona: personality(hourHistogram, 40, sampled, languages, calendar), sample: { commits: sampled, partial: false, timezone: 'UTC' } };
 }

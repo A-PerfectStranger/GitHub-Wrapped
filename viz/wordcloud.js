@@ -1,15 +1,15 @@
-const palette = ['#62ffda','#74cfff','#da94ff','#ffad97','#b2b9ff'];
+const palette = ['#ff4767','#f4ede3','#c487ff','#ff9d64','#ff91bc'];
 export function renderWords(container, words) {
   container.replaceChildren();
-  if (!words.length) { container.textContent = 'Sin palabras frecuentes en esta muestra.'; return; }
-  for (const [i, {word,count}] of words.slice(0,32).entries()) {
+  const limit=innerWidth<680||innerHeight<590?9:16;
+  for (const [i, {word,count}] of words.slice(1,limit).entries()) {
     const span = document.createElement('span');
     span.className='word';
-    span.textContent = word;
-    span.style.color = palette[i%palette.length];
-    span.style.fontSize = 'calc(15px + min(5vw, 56px) * '+(count/words[0].count)+')';
-    span.style.animationDelay = i*35+'ms';
-    span.title = count + ' apariciones';
+    span.textContent=word.length>18?word.slice(0,17)+'…':word;
+    span.style.color=palette[i%palette.length];
+    span.style.fontSize='calc(12px + min(3.4vw, 4.3dvh) * '+count/words[0].count+')';
+    span.style.animationDelay=i*55+'ms';
+    span.title=word+' · '+count+(count===1?' aparición':' apariciones');
     container.append(span);
   }
 }
