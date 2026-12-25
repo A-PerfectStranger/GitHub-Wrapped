@@ -1,42 +1,84 @@
-export function renderGalaxy(container, repos, year) {
-  container.replaceChildren();
-  if (!repos.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Aún no hay planetas en este año. Tus próximos commits les darán forma.'; container.append(p); return () => {}; }
-  const ns = 'http://www.w3.org/2000/svg', canvasMode = repos.length > 40;
-  const surface = canvasMode ? document.createElement('canvas') : document.createElementNS(ns, 'svg');
-  surface.setAttribute('role', 'img'); surface.setAttribute('aria-label', 'Galaxia de repositorios. Consulta los detalles en la lista accesible debajo.');
-  const output = document.createElement('output'); output.setAttribute('aria-live', 'polite'); output.textContent = 'Pasa por un planeta o elige un repositorio para descubrirlo.';
-  const details = document.createElement('details'), summary = document.createElement('summary'), list = document.createElement('div'); summary.textContent = `Explorar los ${repos.length} repositorios`; list.className = 'repo-list'; details.append(summary, list);
-  const describe = repo => { output.textContent = `${repo.name} · ${repo.commits} commits · ★ ${repo.stars} · ${repo.forks} forks · ${repo.language}`; };
-  for (const repo of repos) { const button = document.createElement('button'); button.textContent = repo.name; button.addEventListener('focus', () => describe(repo)); button.addEventListener('click', () => describe(repo)); list.append(button); }
-  container.append(surface, output, details);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)'), max = Math.max(1, ...repos.map(repo => repo.commits));
-  const pushes = repos.map(repo => Date.parse(repo.lastPushed) || Date.UTC(year, 0, 1)), newest = Math.max(...pushes), oldest = Math.min(...pushes);
-  let width = 0, height = 0, nodes = [], frame, visible = false, phase = 0, previous;
-  function point(node) { return { x: width / 2 + Math.cos(node.angle + phase * node.speed) * node.orbit, y: height / 2 + Math.sin(node.angle + phase * node.speed) * node.orbit * .58 }; }
+const tau = 2 * Math.PI;
+export function renderGalaxy(container, repos, avatar, sampled) {
+  const space=document.createElement('div'), surface=document.createElement('canvas');
+  const sun=avatar.cloneNode(true);
+  sun.removeAttribute('id');sun.className='sun';
+  space.className='space';space.append(surface,sun);
+  const select=document.createElement('select'), output=document.createElement('output');
+  select.setAttribute('aria-label','Explorar repositorios');
+  container.replaceChildren(space,select,output);
+  if(!repos.length){
+    select.hidden=true;output.textContent='No hay repositorios con commits en este periodo.';
+    return ()=>{};
+  }
+  repos.forEach(({name},i)=>select.add(new Option(name,i)));
+  function selectRepo(index) {
+    select.selectedIndex=index;
+    const repo=repos[index];
+    output.textContent=repo.commits+' commits'+(sampled?' en la muestra':'')+' · '+repo.language+
+      (repo.stars==null?'':' · '+repo.stars+' estrellas · '+repo.forks+' forks');
+  }
+  selectRepo(0);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const ctx=surface.getContext('2d');
+  const sorted=repos.map((repo,i)=>({i,repo})).sort((a,b)=>(Date.parse(b.repo.lastPushed)||0)-(Date.parse(a.repo.lastPushed)||0));
+  const max=Math.max(1,...repos.map(r=>r.commits));
+  let width,height,nodes=[],frame,phase=0,last=0,running=false;
   function setup() {
-    width = surface.clientWidth; height = surface.clientHeight;
-    const reach = Math.min(width * .43, height * .69), base = Math.min(50, reach * .4);
-    nodes = repos.map((repo, i) => ({ repo, radius: 4 + 14 * Math.sqrt(repo.commits / max), orbit: base + (reach - base) * (newest === oldest ? .5 : (newest - pushes[i]) / (newest - oldest)), angle: i * 2.39996, speed: .08 + .1 * (1 - i / repos.length) }));
-    if (canvasMode) { const ratio = Math.min(devicePixelRatio || 1, 2); surface.width = width * ratio; surface.height = height * ratio; surface.getContext('2d').setTransform(ratio, 0, 0, ratio, 0, 0); }
-    else {
-      surface.replaceChildren(); surface.setAttribute('viewBox', `0 0 ${width} ${height}`);
-      const create = (tag, attributes) => { const node = document.createElementNS(ns, tag); for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value); surface.append(node); return node; };
-      [base, reach * .55, reach].forEach(radius => create('ellipse', { cx: width / 2, cy: height / 2, rx: radius, ry: radius * .58, fill: 'none', stroke: '#2a3039' }));
-      create('circle', { cx: width / 2, cy: height / 2, r: 9, fill: '#c1ff72' });
-      if (window.d3) window.d3.select(surface).selectAll('.planet').data(nodes).join('circle').attr('class', 'planet').attr('r', node => node.radius).attr('fill', node => node.repo.color || '#c1ff72').attr('stroke', '#ffffff30').each(function(node) { node.element = this; }).on('pointerenter', (_, node) => describe(node.repo)).on('click', (_, node) => describe(node.repo));
-      else nodes.forEach(node => { node.element = create('circle', { r: node.radius, fill: node.repo.color || '#c1ff72' }); node.element.addEventListener('pointerenter', () => describe(node.repo)); node.element.addEventListener('click', () => describe(node.repo)); });
-    }
+    width=surface.clientWidth;height=surface.clientHeight;
+    const scale=Math.min(devicePixelRatio,2);
+    surface.width=width*scale;surface.height=height*scale;ctx.scale(scale,scale);
+    const reach=Math.min(width*.44,height*1.24),base=sun.offsetWidth/2+32;
+    nodes=sorted.map(({i,repo},j)=>{
+      const f=sorted.length===1?.6:j/(sorted.length-1);
+      return {i,repo,a:base+(reach-base)*f,b:base+(height*.42-base)*f,
+        radius:4+Math.min(width/25,20)*Math.sqrt(repo.commits/max),angle:j*2.4+.32,speed:.42-.32*f};
+    });
     draw();
   }
-  function draw() {
-    const ctx = canvasMode ? surface.getContext('2d') : null;
-    if (ctx) { ctx.clearRect(0, 0, width, height); ctx.strokeStyle = '#2a3039'; for (const radius of [35, Math.min(width * .23, height * .38), Math.min(width * .43, height * .69)]) { ctx.beginPath(); ctx.ellipse(width / 2, height / 2, radius, radius * .58, 0, 0, Math.PI * 2); ctx.stroke(); } ctx.fillStyle = '#c1ff72'; ctx.beginPath(); ctx.arc(width / 2, height / 2, 9, 0, Math.PI * 2); ctx.fill(); }
-    for (const node of nodes) { const p = point(node); if (ctx) { ctx.beginPath(); ctx.arc(p.x, p.y, node.radius, 0, Math.PI * 2); ctx.fillStyle = node.repo.color || '#c1ff72'; ctx.fill(); } else { node.element.setAttribute('cx', p.x); node.element.setAttribute('cy', p.y); } }
+  function draw(){
+    ctx.clearRect(0,0,width,height);
+    for(let i=1;i<230;i++){
+      ctx.fillStyle=i%5?'#60678988':'#c0e9ff';
+      ctx.fillRect((i*.61803%1)*width,(i*.41327%1)*height,1.4,1.4);
+    }
+    ctx.save();ctx.translate(width/2,height/2);
+    for(const n of nodes) {
+      const angle=n.angle+phase*n.speed;
+      n.x=Math.cos(angle)*n.a;n.y=Math.sin(angle)*n.b;
+      ctx.beginPath();ctx.ellipse(0,0,n.a,n.b,0,0,tau);
+      ctx.strokeStyle=n.i===select.selectedIndex?'#99fbea88':nodes.length>20?'#9ea7ee22':'#9ea7ee55';ctx.stroke();
+    }
+    for (const {i,x,y,radius:r,repo} of nodes) {
+      const shade=ctx.createRadialGradient(x-r*.4,y-r*.48,0,x,y,r);
+      shade.addColorStop(0,'#fff');shade.addColorStop(.46,repo.color);shade.addColorStop(1,'#17132c');
+      ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=shade;ctx.fill();
+      if(i===select.selectedIndex){
+        ctx.beginPath();ctx.arc(x,y,r+4,0,tau);ctx.strokeStyle='white';ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
-  function animate(now) { phase += previous ? Math.min((now - previous) / 1000, .1) : 0; previous = now; draw(); frame = requestAnimationFrame(animate); }
-  function motion() { cancelAnimationFrame(frame); previous = undefined; if (visible && !reduced.matches) frame = requestAnimationFrame(animate); else draw(); }
-  if (canvasMode) surface.addEventListener('pointermove', event => { const rect = surface.getBoundingClientRect(); const node = nodes.find(node => { const p = point(node); return Math.hypot(event.clientX - rect.left - p.x, event.clientY - rect.top - p.y) < node.radius + 6; }); if (node) describe(node.repo); });
-  const resize = new ResizeObserver(setup); resize.observe(surface);
-  const observer = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; motion(); }); observer.observe(surface); reduced.addEventListener('change', motion);
-  return () => { cancelAnimationFrame(frame); resize.disconnect(); observer.disconnect(); reduced.removeEventListener('change', motion); };
+  function animate(now) {
+    phase+=Math.min(.05,(now-last)/1000);last=now;draw();
+    frame=requestAnimationFrame(animate);
+  }
+  function motion(play=running) {
+    running=play;cancelAnimationFrame(frame);
+    if(running&&!reduced.matches&&!document.hidden)frame=requestAnimationFrame(animate);
+    else draw();
+  }
+  function hit(e){
+    const node=nodes.findLast(n=>Math.hypot(e.offsetX-width/2-n.x,e.offsetY-height/2-n.y)<n.radius+7);
+    surface.style.cursor=node?'pointer':'';
+    if(node){selectRepo(node.i);draw()}
+  }
+  surface.onpointermove=surface.onclick=hit;
+  select.onchange=()=>{selectRepo(select.selectedIndex);draw()};
+  const resize=new ResizeObserver(setup);resize.observe(surface);
+  const refresh=()=>motion();
+  reduced.addEventListener('change',refresh);
+  document.addEventListener('visibilitychange',refresh);
+  setup();motion(true);
+  return ()=>{cancelAnimationFrame(frame);resize.disconnect();reduced.removeEventListener('change',refresh);document.removeEventListener('visibilitychange',refresh)};
 }
