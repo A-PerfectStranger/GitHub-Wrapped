@@ -1,4 +1,4 @@
-import { wordsFrom, milestones, personality } from './stats.js';
+import { commonPhrase, wordsFrom, milestones, personality } from './stats.js';
 
 const colors = {JavaScript:'#f1e05a',TypeScript:'#3178c6',Python:'#3572A5',HTML:'#e34c26',CSS:'#663399',Java:'#b07219',Rust:'#dea584',Go:'#00ADD8',Ruby:'#701516',Dart:'#00B4AB',PHP:'#4F5D95',Shell:'#89e051',Swift:'#F05138',Kotlin:'#A97BFF',C:'#555555','C++':'#f34b7d','C#':'#178600',Vue:'#41b883',Jupyter:'#DA5B0B'};
 async function github(path, signal) {
@@ -12,16 +12,17 @@ async function github(path, signal) {
 // Pages has no secret store. Only use public, unauthenticated search here.
 export async function publicSummary(login, year, signal) {
   const profile = await github('/users/' + encodeURIComponent(login), signal);
-  if (profile.type !== 'User') throw new Error('Escribe una cuenta personal de GitHub.');
+  const organization=profile.type==='Organization';
+  const who=(organization?'org:':'author:')+login;
   if (year < Number(profile.created_at.slice(0,4))) throw new Error('La cuenta todavía no existía ese año.');
   const range = year + '-01-01..' + year + '-12-31';
   const search = (kind,q,size=1) => github('/search/' + kind + '?' + new URLSearchParams({ q:q+' is:public', per_page:size }),signal);
   const [commits,prs,issues,created,merged] = await Promise.all([
-    search('commits', 'author:'+login+' author-date:'+range,100),
-    search('issues','type:pr author:'+login+' created:'+range),
-    search('issues','type:issue author:'+login+' created:'+range),
-    search('repositories','user:'+login+' created:'+range+' fork:true'),
-    search('issues','type:pr is:merged author:'+login+' created:'+range).catch(error=>{
+    search('commits', who+' author-date:'+range,100),
+    search('issues','type:pr '+who+' created:'+range),
+    search('issues','type:issue '+who+' created:'+range),
+    search('repositories',(organization?'org:':'user:')+login+' created:'+range+' fork:true'),
+    search('issues','type:pr is:merged '+who+' created:'+range).catch(error=>{
       if(signal.aborted)throw error;
       return { incomplete_results:true };
     })
@@ -54,10 +55,10 @@ export async function publicSummary(login, year, signal) {
   }));
   const ranked=[...languages.values()].sort((a,b)=>b.commits-a.commits);
   return {
-    user:{login:profile.login,name:profile.name,avatarUrl:profile.avatar_url,createdAt:profile.created_at},year,
+    organization,user:{login:profile.login,name:profile.name,avatarUrl:profile.avatar_url,createdAt:profile.created_at},year,
     totals:{commits:commits.total_count,pullRequests:prs.total_count,merged:merged.incomplete_results?null:merged.total_count,issues:issues.total_count,newRepos:created.total_count},
-    repos, calendar, languages:ranked, hourHistogram:hours, commitWords:wordsFrom(sample.map(c=>c.commit.message)),
+    repos, calendar, languages:ranked, hourHistogram:hours, phrase:commonPhrase(sample.map(c=>c.commit.message)), commitWords:wordsFrom(sample.map(c=>c.commit.message)),
     persona:personality(hours,weekends,sample.length,[],calendar),timeline:milestones(calendar,repos),
-    sample:{commits:sample.length,partial,timezone:'UTC'},publicSearch:true
+    sample:{commits:sample.length,weekends,partial,timezone:'UTC'},publicSearch:true
   };
 }

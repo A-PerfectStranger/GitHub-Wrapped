@@ -2,7 +2,7 @@ import { visualizer, poster } from './viz/orb.js';
 import { mockData } from './viz/stats.js';
 import { publicSummary } from './viz/public.js';
 import { renderGalaxy } from './viz/galaxy.js';
-import { renderWords } from './viz/wordcloud.js';
+import { amount, score, piano, refrain, planets, stairs } from './viz/story.js';
 import { renderTimeline, insights } from './viz/timeline.js';
 
 const $ = selector => document.querySelector(selector);
@@ -18,8 +18,6 @@ const format = value => value.toLocaleString('es-ES');
 const params = new URLSearchParams(location.search);
 const valid = /^[a-zA-Z0-9-]{1,39}$/;
 let data, chapter=-1, elapsed=0, last=0, playing=false, sound=true, galaxy, frame;
-const titles=['Ignición','Enlace','Racha','Desvelo','Prisma','Glifo','Pulso','Órbita'];
-const labels=['Commits','Colaboración','Calendario','Hora punta','Lenguajes','Palabras','Personalidad','Sistema solar'];
 let facts, isDemo=false, countFrame, explicitlyPaused=false;
 const duration=12000;
 music.volume=.52;
@@ -41,7 +39,7 @@ $('#sound').onclick=()=>{
   else if(sound && playing)listen();
 };
 function track(i){
-  const src='./assets/'+titles[i].normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()+'.mp3';
+  const src='./assets/'+score[i].track+'.mp3';
   if(music.getAttribute('src')!==src)music.src=src;
   music.currentTime=0;
   if(playing)listen();
@@ -81,8 +79,7 @@ function languages(){
   const top=data.languages[0];
   $('#mix').replaceChildren();
   $('#mix').hidden=!total;
-  $('#lang-lead').textContent=total?'El lenguaje que dominó tus repos':'Lenguajes';
-  $('#language').textContent=total?top.name:'Sin datos';
+  $('#language').textContent=total?top.name:'Sin lenguaje';
   const names=[];
   if(total)data.languages.forEach((lang,i)=>{
     const label=lang.name+' '+Math.round(100*value(lang)/total)+'%';
@@ -91,37 +88,45 @@ function languages(){
     if(i<4)names.push(label);
   });
   $('#languages').textContent=names.join(' · ');
-  $('#basis').textContent=data.publicSearch?'Según los commits en repos con lenguaje identificado entre los 8 principales.':'Según los bytes de código de tus 8 repos más activos.';
-}
-function amount(n,one,many=one+'s'){
-  return format(n)+' '+(n===1?one:many);
+  $('#basis').textContent=!total?'No se pudo identificar el lenguaje de estos repos.':data.publicSearch?'Según los commits en repos con lenguaje identificado entre los 8 principales.':'Según los bytes de código de tus 8 repos más activos.';
 }
 function render(index){
   const {commits,pullRequests,issues,newRepos,reviews,merged}=data.totals;
-  const {sampled,top,hour,span,weekend}=facts;
+  const id=slides[index].id;
+  const {sampled,top,hour,span,streak}=facts;
+  const team=data.organization;
   const percent=(n,d)=>Math.round(n*100/d)+'%';
-  const partial=data.sample.partial?' · Parcial':'';
-  const sampledData=[3,5].includes(index)||(data.publicSearch&&index>=2);
-  $('#source-label').textContent=(isDemo?'Demo · ':'')+(sampledData?
-    'Muestra de '+data.sample.commits+' commits':'Datos '+(isDemo?'ficticios':'públicos'))+partial;
-  if(index===0){
-    $('#resumen>p').textContent='En '+data.year+' hiciste';
+  const sampledData=['horario','frase','finde'].includes(id)||(data.publicSearch&&index>=3);
+  $('#source-label').textContent=isDemo?'Demo':team?'Organización':'';
+  $('#scope').textContent=[sampledData?'Muestra de '+amount(data.sample.commits,'commit'):'',data.sample.partial?'Resultados parciales':''].filter(Boolean).join(' · ');
+  if(id==='resumen'){
+    $('#resumen>p').textContent='En '+data.year+(team?' sumaron':' hiciste');
     $('#resumen em').textContent=commits===1?'commit':'commits';
     count('#commits',commits);
     $('#rate').textContent=commits>=span?
       'Una media de '+(commits/span).toLocaleString('es',{maximumFractionDigits:1})+' commits al día durante '+amount(span,'día')+'.':
       commits?'De media, un commit cada '+amount(Math.round(span/commits),'día')+'.':'No encontramos commits públicos en '+data.year+'.';
   }
-  if(index===1){
+  if(id==='paris'){
+    $('#steps').textContent=amount(commits,'escalón','escalones');
+    $('#tower').textContent=stairs(commits);
+  }
+  if(id==='equipo'){
+    $('#equipo>p').textContent=team?'Se abrieron':'Abriste';
     $('#equipo em').textContent=pullRequests===1?'pull request':'pull requests';
     count('#pulls',pullRequests);
-    $('#issues').textContent='También abriste '+amount(issues,'issue')+' y creaste '+amount(newRepos,'repositorio')+'.';
+    $('#issues').textContent=amount(issues,'issue')+' y '+amount(newRepos,'repo nuevo','repos nuevos')+' después, aquí seguimos.';
     $('#ratio').textContent=(pullRequests && merged!=null && merged<=pullRequests?
       'Ya se integró el '+percent(merged,pullRequests)+' de tus PRs ('+merged+' de '+pullRequests+'). ':'')+
       (reviews==null?'':'Revisaste código '+amount(reviews,'vez','veces')+'.');
   }
-  if(index===2)renderTimeline(data,facts);
-  if(index===3){
+  if(id==='linea')renderTimeline(data,facts);
+  if(id==='estacion'){
+    $('#run').textContent=streak?'En una racha de '+amount(streak,'día')+' caben unas':'Cada día, la Estación Espacial Internacional da unas';
+    $('#orbits').textContent=amount((streak||1)*16,'vuelta');
+    $('#station').textContent=streak?'a la Tierra en la Estación Espacial Internacional. Y sin levantarte de la silla.':'al planeta. Tu primera racha todavía está por despegar.';
+  }
+  if(id==='horario'){
     $('#hour').textContent=sampled?String(hour).padStart(2,'0')+':00':'—';
     $('#hours').replaceChildren();
     if(sampled)data.hourHistogram.forEach((n,i)=>{
@@ -129,19 +134,29 @@ function render(index){
       el.style.height=n/top*100+'%';el.title=i+':00 UTC · '+n;
       if(n===top)el.className='peak';
     });
-    $('#rhythm').textContent=sampled?top+' de '+amount(sampled,'commit')+' en esa hora ('+percent(top,sampled)+').':'Sin horarios disponibles.';
-    $('#weekend').textContent=weekend==null?'':weekend+'% de '+(data.publicSearch?'los commits':'las contribuciones')+' en fin de semana.';
+    $('#rhythm').textContent=sampled?top+' de '+amount(sampled,'commit')+' durante esa hora UTC ('+percent(top,sampled)+').':'Sin horarios disponibles.';
   }
-  if(index===4)languages();
-  if(index===5){
-    const first=data.commitWords[0];
-    $('#word').textContent=first?(first.word.length>40?first.word.slice(0,39)+'…':first.word):'—';
-    $('#word').dataset.word=$('#word').textContent;
-    $('#favorite').textContent=first?'La escribiste '+first.count+(first.count===1?' vez':' veces')+' en los mensajes de tus commits.':'No hay palabras que contar en esta muestra.';
-    renderWords($('#wordcloud'),data.commitWords);
+  if(id==='finde'){
+    const n=data.sample.weekends;
+    $('#keys').textContent=amount(n,'tecla');
+    $('#weekend').textContent=sampled?amount(n,'commit')+' en fin de semana ('+percent(n,sampled)+').':'Sin horarios para contar los fines de semana.';
+    $('#piano').textContent=sampled?piano(n):'';
   }
-  if(index===6){
+  if(id==='lenguajes')languages();
+  if(id==='frase'){
+    const [quote,frequency,joke]=refrain(data.phrase);
+    $('#quote').textContent=quote;
+    $('#quote').dataset.word=quote;
+    $('#favorite').textContent=frequency;
+    $('#joke').textContent=joke;
+  }
+  if(id==='identidad'){
     $('#persona').textContent=data.persona.title;
+    if(!sampled&&!data.repos.length){
+      $('#persona').textContent='Año sabático';
+      $('#reason').textContent='Ningún commit visible este año. El teclado se tomó vacaciones.';
+      $('#top').textContent='';return;
+    }
     $('#reason').textContent=data.persona.reason;
     const repo=data.repos[0];
     if(repo && data.persona.title==='Constructor'){
@@ -150,8 +165,12 @@ function render(index){
     }
     $('#top').textContent=repo?repo.name+' · '+amount(repo.commits,'commit'):'';
   }
-  if(index===7){
-    $('#planets').textContent=data.repos.length?amount(data.repos.length,'repo')+' en órbita. Cuantos más commits, mayor el planeta.':'';
+  if(id==='planetas'){
+    $('#worlds').textContent=amount(data.repos.length,'planeta');
+    $('#comparison').textContent=planets(data.repos.length);
+  }
+  if(id==='galaxia'){
+    $('#universe').textContent=data.repos.length?'Cada repo tiene su órbita. Toca un planeta.':'';
     galaxy=renderGalaxy($('#galaxy'),data.repos,$('#avatar'),data.publicSearch);
   }
 }
@@ -159,8 +178,9 @@ function fit(){
   if(chapter<0)return;
   const slide=slides[chapter];
   const title=slide.querySelector('h2');
+  if(!title)return;
   title.style.fontSize='';
-  if(chapter===4||chapter===5){
+  if(['lenguajes','paris','planetas'].includes(slide.id)){
     title.style.whiteSpace='nowrap';
     if(title.scrollWidth>title.clientWidth){
       title.style.fontSize=Math.max(25,parseFloat(getComputedStyle(title).fontSize)*title.clientWidth/title.scrollWidth*.98)+'px';
@@ -173,11 +193,8 @@ function fit(){
 }
 window.addEventListener('resize',fit);
 function updateProgress(){
-  document.body.classList.toggle('daylight',chapter===2 && elapsed>5100 && !reduced.matches);
-  [...$('#progress').children].forEach((button,i)=>{
-    const fraction=i<chapter?1:i===chapter?Math.max(.04,elapsed/duration):0;
-    button.firstChild.style.transform='scaleX('+fraction+')';
-  });
+  document.body.classList.toggle('daylight',slides[chapter].id==='linea' && elapsed>5100 && !reduced.matches);
+  $('#progress').style.setProperty('--progress',(chapter+elapsed/duration)/slides.length);
 }
 function tick(now){
   elapsed+=Math.min(500,now-last);last=now;
@@ -200,17 +217,38 @@ function play(value){
   galaxy?.motion(value);
   scene(chapter,!value);
 }
+function transition(direction,index){
+  const stage=$('#stage');
+  stage.getAnimations().forEach(animation=>animation.cancel());
+  stage.animate([
+    {opacity:0,transform:'translateY('+direction*32+'%) scale(.84)'},
+    {opacity:1,offset:.58},
+    {opacity:1,transform:'none'}
+  ],{duration:820,easing:'cubic-bezier(.18,.8,.16,1)'});
+  const wipe=document.createElement('div');
+  wipe.className='wipe';wipe.setAttribute('aria-hidden','true');
+  document.body.append(wipe);
+  const colors=[score[chapter]?.color||'#ff592f',score[index].color,'#fff1d9'];
+  for(let i=0;i<7;i++){
+    const stripe=document.createElement('i');
+    stripe.style.background=colors[(index+i)%3];
+    wipe.append(stripe);
+    const delay=(index%3===0?Math.abs(i-3):index%3===1?i:6-i)*30;
+    stripe.animate([{transform:'translateY('+direction*100+'%)'},{transform:'translateY('+direction*-105+'%)'}],
+      {duration:510,delay,fill:'both',easing:'cubic-bezier(.55,.03,.22,.99)'});
+  }
+  setTimeout(()=>wipe.remove(),710);
+}
 function show(index){
   galaxy?.destroy();galaxy=null;
   cancelAnimationFrame(countFrame);
-  $('#stage').style.setProperty('--direction',index<chapter?'-48%':'48%');
+  const direction=index<chapter?-1:1;
+  if(chapter!==index&&!reduced.matches)transition(direction,index);
   chapter=index;elapsed=0;
   slides.forEach((slide,i)=>slide.hidden=i!==chapter);
   [...$('#progress').children].forEach((button,i)=>button.setAttribute('aria-current',chapter===i?'step':'false'));
   $('#prev').disabled=chapter===0;
   $('#next').setAttribute('aria-label',chapter===slides.length-1?'Volver al inicio':'Siguiente');
-  $('#counter').textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
-  $('#track').textContent=titles[index];
   track(index);render(index);fit();galaxy?.motion(playing);scene(index,!playing);updateProgress();
 }
 function manual(index){
@@ -218,9 +256,9 @@ function manual(index){
   show(index%slides.length);
   if(!playing&&!explicitlyPaused&&!reduced.matches)play(true);
 }
-labels.forEach((name,i)=>{
+score.forEach(({label:name},i)=>{
   const btn=document.createElement('button');
-  btn.setAttribute('aria-label',name);btn.append(document.createElement('i'));
+  btn.setAttribute('aria-label',name);
   btn.onclick=()=>manual(i);$('#progress').append(btn);
 });
 $('#prev').onclick=()=>manual(chapter-1);
@@ -234,22 +272,36 @@ $('#exit').onclick=()=>{
 };
 document.addEventListener('keydown',e=>{
   if(chapter<0 || e.target.closest('input,select') || e.metaKey || e.ctrlKey || e.altKey)return;
-  const delta={ArrowLeft:-1,ArrowRight:1}[e.key];
+  const delta={ArrowUp:-1,ArrowDown:1,PageUp:-1,PageDown:1}[e.key];
   if(delta){e.preventDefault();manual(chapter+delta)}
   if(e.key==='Escape')$('#exit').click();
   if(e.code==='Space' && !e.target.closest('button,a')){e.preventDefault();$('#toggle').click()}
 });
+let lastWheel=0;
+window.addEventListener('wheel',e=>{
+  if(chapter<0||e.ctrlKey||e.target.closest('select')||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+  const now=performance.now();
+  if(now-lastWheel>550 && Math.abs(e.deltaY)>=(e.deltaMode?1:10)){
+    const index=chapter+Math.sign(e.deltaY);
+    if(index<slides.length)manual(index);
+  }
+  lastWheel=now;
+},{passive:true});
 let touch;
 $('#stage').ontouchstart=e=>{touch=e.touches.length===1?e.touches[0]:null};
 $('#stage').ontouchend=e=>{
   if(!touch)return;
-  const end=e.changedTouches[0],diff=touch.clientX-end.clientX;
-  if(Math.abs(diff)>Math.max(55,Math.abs(touch.clientY-end.clientY)))manual(chapter+Math.sign(diff));
+  const end=e.changedTouches[0],diff=touch.clientY-end.clientY;
+  if(Math.abs(diff)>Math.max(55,Math.abs(touch.clientX-end.clientX))&&chapter+Math.sign(diff)<slides.length)manual(chapter+Math.sign(diff));
   touch=null;
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden && playing)play(false)});
 reduced.addEventListener('change',()=>{if(reduced.matches && chapter>=0)play(false)});
+const cache=new Map();
 async function request(user,year,signal) {
+  const key=user.toLowerCase()+'/'+year;
+  const cached=cache.get(key);
+  if(cached&&Date.now()-cached.time<600000)return cached.data;
   if(apiOrigin || (!location.hostname.endsWith('.github.io') && location.pathname==='/' )){
     const res=await fetch(apiOrigin+'/api/wrapped?'+new URLSearchParams({user,year}),{signal});
     if(res.status!==503 && res.headers.get('Content-Type')?.includes('application/json')){
@@ -258,7 +310,9 @@ async function request(user,year,signal) {
       return result;
     }
   }
-  return publicSummary(user,year,signal);
+  const data=await publicSummary(user,year,signal);
+  if(!data.sample.partial)cache.set(key,{time:Date.now(),data});
+  return data;
 }
 async function load(mock,gesture) {
   const user=mock?'demo':$('#username').value.trim().replace(/^@/,'');
@@ -274,7 +328,7 @@ async function load(mock,gesture) {
   scene(-2);
   explicitlyPaused=false;
   const autoplay=gesture&&!reduced.matches;
-  if(autoplay){track(titles.length-1);listen()}
+  if(autoplay){track(score.length-1);listen()}
   try{
     [data]=await Promise.all([
       mock?mockData(user,year):request(user,year,AbortSignal.timeout(16000)),
