@@ -29,7 +29,7 @@ Los enlaces directos se abren en pausa. Si tu dispositivo pide reducir el movimi
 
 En escritorio usa la rueda para acercarte, arrastra para desplazarte y pulsa el porcentaje para volver al centro. Usa las flechas para cambiar de escena.
 
-Pasa el ratón por una estrella para ver el nombre del repositorio y sus commits. Para ver los detalles, pulsa la estrella o selecciónala con Tab y confirma con Intro. La presentación se detiene mientras exploras. Vuelve a pulsar la estrella para quitar la selección.
+Pasa el ratón por una estrella para ver el nombre del repositorio y sus commits. Para ver los detalles, pulsa la estrella o selecciónala con Tab y confirma con Intro. La presentación se detiene mientras exploras. La cámara se acerca a la estrella y muestra sus estadísticas. Usa **Abrir en GitHub** para visitar el repositorio real. Cierra la tarjeta con la × o Esc para volver a la galaxia.
 
 - **Estrellas.** Los repositorios con más commits brillan más. El color indica el lenguaje principal cuando se conoce. Los proyectos con envíos recientes tienen preferencia en la zona central. Si no caben todos, usa las flechas que aparecen encima de la galaxia para cambiar de grupo.
 - **Actividad semanal.** Las marcas que rodean el avatar muestran la actividad en bloques de siete días desde el 1 de enero. La marca más larga señala el bloque con más actividad.
