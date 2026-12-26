@@ -320,3 +320,25 @@ footer a{font-size:14px;min-height:32px}
   #galaxy output b{font-size:13px}
   .sectors{top:18%;font-size:12px}
 }
+
+.star-map,.star-field{position:absolute;inset:0}
+.star-map{overflow:clip}
+.star-field{isolation:isolate}
+.map-controls{display:none}
+@media(hover:hover) and (pointer:fine){
+  .star-map{cursor:grab;user-select:none}
+  .star-map img{pointer-events:none}
+  .star-map.moving,.moving .star{cursor:grabbing}
+  .star,.sun{scale:var(--inverse,1)}
+  .map-controls{display:flex;position:absolute;right:var(--edge);top:15%;translate:0 -50%;background:#080e1def;border:1px solid #ffffff36;border-radius:12px}
+  .map-controls button{width:48px;height:40px;font-size:22px}
+  .map-controls button:nth-child(2){font-size:13px;font-variant-numeric:tabular-nums}
+  #galaxy output{background:#050814dc;padding:6px 12px;width:fit-content;max-width:85vw;border-radius:10px}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .star-field canvas,.star-field .stars{animation:galactic-drift 16s ease-in-out infinite alternate}
+  .star-field canvas{animation-name:nebula-drift}
+  :is(.paused,.star-map:has(.star:hover)) .star-field :is(canvas,.stars){animation-play-state:paused}
+}
+@keyframes galactic-drift{from{rotate:-3deg;scale:.96}to{rotate:3deg;scale:1.04}}
+@keyframes nebula-drift{from{rotate:-4deg;scale:1.14}to{rotate:4deg;scale:1.24}}
