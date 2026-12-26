@@ -2,7 +2,7 @@
 
 [**Ver mi año en GitHub**](https://a-perfectstranger.github.io/GitHub-Wrapped/) · [Probar la demo](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1&year=2025) · [Licencia MIT](LICENSE)
 
-¿Qué día hiciste más commits? ¿Qué frase se te coló una y otra vez en los commits? GitHub Wrapped convierte un año de actividad pública en 13 diapositivas con música, un calendario y una galaxia donde cada repositorio tiene su propia órbita.
+¿Qué día hiciste más commits? ¿Qué frase se te coló una y otra vez en los commits? GitHub Wrapped convierte un año de actividad pública en 13 diapositivas con música, un calendario y una galaxia donde cada repositorio es una estrella.
 
 [![Resumen de la demo con seis tarjetas de estadísticas](docs/resumen.jpg)](https://a-perfectstranger.github.io/GitHub-Wrapped/?mock=1&year=2025)
 
@@ -19,19 +19,20 @@ Escribe el nombre de un perfil o una organización, elige el año y pulsa la fle
 | Guardar una postal en PNG | **Descargar tarjeta** |
 | Empezar otra edición | ↓ desde la última diapositiva |
 
-Cada recorrido combina uno de cuatro temas con cinco tipos de transición. La banda sonora mezcla doce pistas originales de Sound y recupera la primera en el cierre. Si repites el mismo perfil y año en la pestaña, cambian el tema, las transiciones, el orden de la música y los datos destacados. Las cifras proceden del mismo historial.
+Cada recorrido combina uno de seis temas con siete tipos de transición. La banda sonora mezcla doce pistas originales de Sound y recupera la primera en el cierre. Al repetir un perfil y año en la misma pestaña cambian el tema, las transiciones de cada escena, la distribución de las estrellas y el orden de la música. Cada una de las cuatro escenas de comparación tiene cuatro referencias ilustradas. La mezcla se conserva al retroceder o avanzar. Las cifras proceden del mismo historial.
 
-Los enlaces directos se abren en pausa. Si tu dispositivo pide reducir el movimiento, las animaciones y las órbitas quedan estáticas. Puedes recorrer las diapositivas a tu ritmo.
+Los enlaces directos se abren en pausa. Si tu dispositivo pide reducir el movimiento, la presentación comienza en pausa y las estrellas quedan estáticas. Puedes recorrer las diapositivas a tu ritmo.
 
 ## Explora tus repositorios
 
 ![Galaxia de la demo con un repositorio seleccionado y sus líneas añadidas y eliminadas](docs/universo.jpg)
 
-Pasa el ratón por un planeta para ver el nombre. Haz clic, toca el planeta o elige un repositorio en la lista para consultar los commits y las líneas modificadas. La presentación se detiene mientras exploras y los planetas siguen girando y cambiando de color.
+Pasa el ratón por una estrella para ver el nombre del repositorio y sus commits. Para ver los detalles, pulsa la estrella o selecciónala con Tab y confirma con Intro. La presentación se detiene mientras exploras. Vuelve a pulsar la estrella para quitar la selección.
 
-- **Tamaño y órbita.** El tamaño refleja los commits del año. Cuando se conoce la fecha del último envío, los proyectos recientes quedan más cerca del centro. La lista permite explorar todos los repositorios y el lienzo muestra grupos de hasta 60.
+- **Estrellas.** Los repositorios con más commits brillan más. El color indica el lenguaje principal cuando se conoce. Los proyectos con envíos recientes tienen preferencia en la zona central. Si no caben todos, usa las flechas que aparecen encima de la galaxia para cambiar de grupo.
+- **Actividad semanal.** Las marcas que rodean el avatar muestran la actividad en bloques de siete días desde el 1 de enero. La marca más larga señala el bloque con más actividad.
 - **Líneas.** El total suma las líneas añadidas y eliminadas de los commits identificados en ese repositorio durante el año. Una sustitución puede contar como una eliminación y una adición. Esta cifra mide cambios y puede incluir la misma línea varias veces.
-- **Cuota.** GitHub requiere una consulta de detalle por commit. Solo se hacen al seleccionar un planeta, con dos solicitudes simultáneas como máximo, y se reutilizan los resultados durante la visita. Si faltan datos o queda poca cuota, se indica cuántos commits se comprobaron. Cambiar de selección o salir de la escena cancela las consultas pendientes.
+- **Cuota.** GitHub requiere una consulta de detalle por commit. Solo se hacen al seleccionar una estrella, con dos solicitudes simultáneas como máximo, y se reutilizan los resultados durante la visita. Si faltan datos o queda poca cuota, se indica cuántos commits se comprobaron. Cambiar de selección o salir de la escena cancela las consultas pendientes.
 
 ## Cómo se calculan las estadísticas
 
@@ -41,8 +42,8 @@ GitHub Pages consulta la [API pública de GitHub](https://docs.github.com/es/res
 - **Cobertura.** El porcentaje desaparece al terminar. Si GitHub indica que un recuento está incompleto, la aplicación intenta verificarlo con intervalos más pequeños. Si faltan resultados, aparece un aviso. En organizaciones grandes puede ser necesario esperar varios turnos de cuota. Mantén la pestaña abierta para que la carga se reanude automáticamente.
 - **Colaboración.** La tasa de integración mide qué proporción de las pull requests abiertas ese año ya se integró. Las revisiones solo se muestran cuando la fuente las facilita.
 - **Lenguajes.** En Pages se pondera el lenguaje principal por los commits con lenguaje conocido en los ocho repositorios más activos. También se consultan sus estrellas y forks. La demo y la GitHub App ponderan los lenguajes por bytes.
-- **Frases.** Se extraen fragmentos de dos a seis palabras de los títulos de commits. Se omiten enlaces, correos, hashes y mensajes automáticos frecuentes. Cada cita cuenta una vez por título. Si hay varias candidatas, las ediciones alternan entre ellas. Los comentarios humorísticos se generan localmente.
-- **Privacidad.** Los resultados completos se reutilizan hasta diez minutos en memoria. Para variar la mezcla se guarda en `sessionStorage` un contador y el orden musical por perfil y año. Al salir, se cancela la carga.
+- **Frases.** Se extraen fragmentos de dos a seis palabras de los títulos de commits. Se omiten enlaces, correos, hashes y mensajes automáticos frecuentes. Cada cita cuenta una vez por título. Si hay varias candidatas, se alternan hasta 16 citas. Si hay una sola, se conserva la cita y cambia el comentario. Los comentarios humorísticos se generan localmente.
+- **Privacidad.** Los resultados completos se reutilizan hasta diez minutos en memoria. Para variar la mezcla se guarda en `sessionStorage` un contador, el orden musical y las variantes visuales por perfil y año, junto con las últimas variantes visuales de la pestaña. Al salir, se cancela la carga.
 
 La diapositiva final reúne los totales, la colaboración, los repositorios, el mejor mes, la hora punta, los lenguajes, la personalidad y la cita destacada. Las comparaciones del recorrido usan referencias como los [1665 escalones de la Torre Eiffel](https://www.toureiffel.paris/en/the-monument/key-figures), las [órbitas de la Estación Espacial Internacional](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/) y las [88 teclas del piano](https://www.yamaha.com/en/musical_instrument_guide/piano/trivia/trivia007.html).
 

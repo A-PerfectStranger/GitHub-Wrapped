@@ -4,7 +4,7 @@ import { visualizer, poster } from './viz/orb.js';
 import { mockData } from './viz/stats.js';
 import { publicHistory } from './viz/public.js';
 import { renderGalaxy } from './viz/galaxy.js';
-import { amount, score, piano, refrain, planets, stairs } from './viz/story.js';
+import { amount, score, comparison, refrain } from './viz/story.js';
 import { renderTimeline, insights } from './viz/timeline.js';
 
 const $ = selector => document.querySelector(selector);
@@ -129,7 +129,7 @@ function render(index,selection){
   const {commits,pullRequests,reviews,merged}=data.totals;
   const id=slides[index].id;
   const {sampled,top,streak}=facts;
-  const {turn}=edition;
+  const {turn,motifs}=edition;
   const alternate=turn%2;
   const pick=options=>options[turn%options.length];
   const team=data.organization;
@@ -144,8 +144,7 @@ function render(index,selection){
     $('#rate').textContent=incomplete?.includes('commits')?'GitHub no pudo contar todos los commits. La cifra puede cambiar.':featured.rate;
   }
   if(id==='paris'){
-    $('#steps').textContent=amount(commits,'escalón','escalones');
-    $('#tower').textContent=stairs(commits,turn);
+    [$('#steps').textContent,$('#tower').textContent]=comparison(id,motifs[id],commits,turn);
   }
   if(id==='equipo'){
     $('#equipo>p').textContent=team?'Se abrieron':'Abriste';
@@ -158,20 +157,10 @@ function render(index,selection){
   }
   if(id==='linea')renderTimeline(data,facts,featured.calendar,turn);
   if(id==='estacion'){
-    if(!streak){
-      $('#run').textContent='Sin rachas en el calendario';
-      $('#orbits').textContent='0 días';
-      $('#station').textContent=pick(['La estación espacial sigue dando vueltas. Aquí esperamos el despegue.',
-        'Houston, tenemos el calendario en blanco.','El primer día activo encenderá los motores.']);
-    }else if(alternate){
-      $('#run').textContent='Tu racha más larga';
-      $('#orbits').textContent=amount(streak,'día');
-      $('#station').textContent='La Estación Espacial Internacional daría unas '+amount(streak*16,'vuelta')+' a la Tierra. '+pick(['¿Ventanilla o pasillo?','El GPS sigue recalculando.','¡Un amanecer cada 90 minutos!']);
-    }else{
-      $('#run').textContent='En una racha de '+amount(streak,'día')+' caben unas';
-      $('#orbits').textContent=amount(streak*16,'vuelta');
-      $('#station').textContent='a la Tierra en la Estación Espacial Internacional. '+pick(['¿Ya hemos pasado por aquí?','Y sin pagar equipaje extra.','Menuda vuelta a la manzana.']);
-    }
+    $('#run').textContent=streak?'Tu racha más larga de '+amount(streak,'día')+' equivale a':'Sin rachas en el calendario';
+    const [title,detail]=comparison(id,motifs[id],streak,turn);
+    $('#orbits').textContent=title;
+    $('#station').textContent=detail;
   }
   if(id==='horario'){
     $('#hour').textContent=featured.clock;
@@ -185,10 +174,11 @@ function render(index,selection){
   }
   if(id==='finde'){
     const n=alternate?sampled-data.sample.weekends:data.sample.weekends;
-    $('#keys').textContent=sampled?amount(n,'tecla'):'—';
+    const [title,detail]=comparison(id,motifs[id],n,turn);
+    $('#keys').textContent=sampled?title:'—';
     const period=alternate?' de lunes a viernes':' en fin de semana';
-    $('#weekend').textContent=sampled?amount(n,'commit')+period+' UTC ('+percent(n,sampled)+').':'Sin horarios para comparar los días de la semana.';
-    $('#piano').textContent=sampled?piano(n,turn):'';
+    $('#weekend').textContent=sampled?amount(n,'commit')+period+' UTC ('+percent(n,sampled)+').':'';
+    $('#piano').textContent=sampled?detail:pick(['Sin horarios para comparar los días.','Sin marcas de tiempo para esta comparación.','El reloj de Git no dejó pistas.']);
   }
   if(id==='lenguajes')languages();
   if(id==='frase'){
@@ -211,23 +201,17 @@ function render(index,selection){
     const repo=featured.repo;
     if(repo && data.persona.title==='Constructor'){
       const sum=data.repos.reduce((total,r)=>total+r.commits,0);
-      $('#reason').textContent='Este proyecto reunió el '+percent(repo.commits,sum)+' de los commits de tu sistema solar.';
+      $('#reason').textContent='Este proyecto reunió el '+percent(repo.commits,sum)+' de los commits de tu galaxia.';
     }
     $('#reason').textContent+=' '+pick(['La capa de superhéroe se descarga aparte.','El pato de goma aprueba el veredicto.','Ya hay nombre para la próxima gira.','Este título sí se puede poner en la firma del correo.']);
     $('#top').textContent=repo?repo.name+' · '+amount(repo.commits,'commit'):'';
   }
   if(id==='planetas'){
-    $('#worlds').textContent=amount(data.repos.length,'planeta');
-    const revisited=data.repos.filter(repo=>repo.commits>1).length;
-    $('#comparison').textContent=turn%3===1&&data.repos.length?
-      'Un planeta por repo. '+(revisited?amount(revisited,'repo tiene','repos tienen'):'Ninguno tiene')+' más de un commit.':planets(data.repos.length,turn);
+    [$('#worlds').textContent,$('#comparison').textContent]=comparison(id,motifs[id],data.repos.length,turn);
   }
   if(id==='balance')renderSummary($('#cards'),data,facts,edition.theme,featured.phrase);
   if(id==='galaxia'){
-    $('#universe').textContent=data.repos.length?pick(['Toca un planeta. Cada repo tiene su órbita.',
-      'Elige un repo. No hace falta traje espacial.','Toca un planeta para explorar sus commits.',
-      'Elige un planeta. El combustible corre por cuenta de Git.']):'';
-    galaxy=renderGalaxy($('#galaxy'),data.repos,$('#avatar'),data.publicSearch&&!data.sample.complete,turn,selection,()=>{if(playing)play(false)});
+    galaxy=renderGalaxy($('#galaxy'),data,$('#avatar'),edition,selection,()=>{if(playing)play(false)});
   }
 }
 function fit(){
@@ -276,16 +260,22 @@ function transition(direction,index){
   const stage=$('#stage');
   stage.getAnimations().forEach(animation=>animation.cancel());
   $('.wipe')?.remove();
-  const variant=(edition.turn+index)%5;
-  stage.dataset.transition=['cortina','barrido','giro','salto','zoom'][variant];
-  if(variant>=2){
-    const transform=variant===2?'rotate('+direction*13+'deg) scale(.65)':
-      variant===3?'translateY('+direction*68+'%) skewY(-8deg)':'scale(1.65)';
+  const effect=edition.effects[index];
+  stage.dataset.transition=effect;
+  if(effect==='iris'||effect==='diagonal'){
+    const clips=effect==='iris'?['circle(0% at 50% 50%)','circle(72% at 50% 50%)']:
+      ['polygon(0 0,0 0,0 0,0 100%)','polygon(0 0,100% 0,100% 100%,0 100%)'];
+    stage.animate({clipPath:clips},{duration:620,easing:'cubic-bezier(.18,.8,.16,1)'});
+    return;
+  }
+  if(effect==='giro'||effect==='salto'||effect==='zoom'){
+    const transform=effect==='giro'?'rotate('+direction*13+'deg) scale(.65)':
+      effect==='salto'?'translateY('+direction*68+'%) skewY(-8deg)':'scale(1.65)';
     stage.animate([{transform,opacity:0},{transform:'none',opacity:1}],
       {duration:540,easing:'cubic-bezier(.18,.8,.16,1)'});
     return;
   }
-  const axis=variant===1?'X':'Y';
+  const axis=effect==='barrido'?'X':'Y';
   stage.animate([
     {opacity:0,transform:'translate'+axis+'('+direction*32+'%) scale(.84)'},
     {opacity:1,offset:.58},
@@ -293,15 +283,15 @@ function transition(direction,index){
   ],{duration:580,easing:'cubic-bezier(.18,.8,.16,1)'});
   const wipe=document.createElement('div');
   wipe.className='wipe';wipe.setAttribute('aria-hidden','true');
-  if(variant===1)wipe.style.flexDirection='column';
+  if(effect==='barrido')wipe.style.flexDirection='column';
   document.body.append(wipe);
   const colors=[accent(edition.theme,index+1),accent(edition.theme,index),edition.theme.base];
   for(let i=0;i<7;i++){
     const stripe=document.createElement('i');
     stripe.style.background=colors[(index+i)%3];
     wipe.append(stripe);
-    const delay=(variant===0?Math.abs(i-3):i)*18;
-    const sign=variant===0&&i%2?-direction:direction;
+    const delay=(effect==='cortina'?Math.abs(i-3):i)*18;
+    const sign=effect==='cortina'&&i%2?-direction:direction;
     stripe.animate([{transform:'translate'+axis+'('+sign*100+'%)'},{transform:'translate'+axis+'('+sign*-105+'%)'}],
       {duration:390,delay,fill:'both',easing:'cubic-bezier(.55,.03,.22,.99)'});
   }

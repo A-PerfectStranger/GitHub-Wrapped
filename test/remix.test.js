@@ -93,3 +93,38 @@ test('Commentary changes even if there is only one usable quote or none',()=>{
     });
   }
 });
+
+test('Replays rotate every comparison, the palette and each scene transition',()=>{
+  const editions=Array.from({length:12},()=>nextEdition('profile:replay/2024'));
+  for(let i=1;i<editions.length;i++){
+    const a=editions[i-1],b=editions[i];
+    assert.notEqual(a.theme,b.theme);
+    for(const id of Object.keys(a.motifs))assert.notEqual(a.motifs[id],b.motifs[id]);
+    assert.equal(b.effects.length,score.length);
+    b.effects.forEach((effect,j)=>{
+      assert.notEqual(effect,a.effects[j]);
+      assert.notEqual(effect,b.effects[j-1]);
+    });
+  }
+  for(const id of Object.keys(editions[0].motifs)){
+    assert.equal(new Set(editions.slice(0,4).map(e=>e.motifs[id])).size,4);
+  }
+  assert.equal(new Set(editions.slice(0,6).map(e=>e.theme)).size,6);
+});
+
+test('Switching accounts avoids the last query as well as the last visit to each profile',()=>{
+  const previous=new Map();
+  let recent;
+  for(let i=0;i<30;i++){
+    const key='profile:user'+i%3+'/2024';
+    const edition=nextEdition(key);
+    for(const before of [previous.get(key),recent]){
+      if(!before)continue;
+      assert.notEqual(before.theme,edition.theme);
+      for(const id of Object.keys(before.motifs))assert.notEqual(edition.motifs[id],before.motifs[id]);
+      assert.ok(edition.effects.every((effect,j)=>effect!==before.effects[j]));
+    }
+    previous.set(key,edition);
+    recent=edition;
+  }
+});

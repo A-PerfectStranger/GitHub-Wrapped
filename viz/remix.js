@@ -1,6 +1,8 @@
-import { score, amount } from './story.js';
+import { score, amount, references } from './story.js';
 
 export const themes=[
+  {name:'cobre',base:'#201410',colors:['#ffb681','#ffe5af','#ff9771','#ffcc99','#ffe391','#fbb4a3','#ffa888','#ffdeb8']},
+  {name:'hielo',base:'#101629',colors:['#c5dcff','#aae7fc','#ebf8ff','#86acff','#a5d4f9','#b7e7ee','#f3cf9a','#96dfff']},
   {name:'marea',base:'#061829',colors:['#61eaff','#68baff','#b9ffeb','#58ffbd','#ffda88','#74eaff','#b5a1ff','#ff9ebc']},
   {name:'solar',base:'#250e1c',colors:['#ff895f','#ffce67','#ff97ba','#ffaf62','#ff7b93','#ffe0a0','#ff725f','#faa5ee']},
   {name:'pulso',base:'#130e30',colors:['#c2a2ff','#ff91f2','#86d9ff','#b794ff','#f598ff','#a5bfff','#ffaaca','#d4c8ff']},
@@ -9,12 +11,35 @@ export const themes=[
 export function accent(theme,index){return theme.colors[index%theme.colors.length]}
 export const playlist=score.filter(item=>item.track);
 
-// Keep each edition stable during navigation. Store only a counter and track indices.
+const transitions=['cortina','barrido','giro','salto','zoom','iris','diagonal'];
+const randomItem=items=>items[Math.floor(Math.random()*items.length)];
+
+// Prefer unseen motifs. Exclude both the last edition of this profile
+// and the last query in this tab, which may be a different account.
+let lastQuery;
+function draw(items,previous,recent){
+  const seen=Array.isArray(previous?.seen)?previous.seen:[];
+  const available=items.filter(item=>item!==previous?.value&&item!==recent?.value);
+  const unused=available.filter(item=>!seen.includes(item));
+  const value=randomItem(unused.length?unused:available);
+  return {value,seen:unused.length?[...seen,value]:[value]};
+}
 const memory=new Map();
 export function nextEdition(key){
   const name='wrapped:'+key;
   let previous=memory.get(name);
   try { previous??=JSON.parse(sessionStorage.getItem(name)); } catch {}
+  try { lastQuery??=JSON.parse(sessionStorage.getItem('wrapped:last')); } catch {}
+  const decks={theme:themes.map(theme=>theme.name),...references};
+  const choices={};
+  for(const [id,items] of Object.entries(decks)){
+    choices[id]=draw(items,previous?.choices?.[id],lastQuery?.choices?.[id]);
+  }
+  const effects=[];
+  for(let i=0;i<score.length;i++){
+    const exclude=[previous?.effects?.[i],lastQuery?.effects?.[i],effects.at(-1)];
+    effects.push(randomItem(transitions.filter(effect=>!exclude.includes(effect))));
+  }
   const turn=Number.isSafeInteger(previous?.turn)&&previous.turn>=0?previous.turn+1:Math.floor(Math.random()*100000);
   const indices=playlist.map((_,i)=>i);
   const last=previous?.order;
@@ -25,11 +50,16 @@ export function nextEdition(key){
     const j=Math.floor(Math.random()*i);
     [order[i],order[j]]=[order[j],order[i]];
   }
-  const state={turn,order};
+  lastQuery={choices,effects};
+  const state={turn,order,...lastQuery};
   memory.set(name,state);
-  try { sessionStorage.setItem(name,JSON.stringify(state)); } catch {}
+  try {
+    sessionStorage.setItem(name,JSON.stringify(state));
+    sessionStorage.setItem('wrapped:last',JSON.stringify(lastQuery));
+  } catch {}
+  const motifs=Object.fromEntries(Object.keys(references).map(id=>[id,choices[id].value]));
   // The closing credits reprise the opening track.
-  return {turn,theme:themes[turn%themes.length],tracks:[...order,order[0]].map(i=>playlist[i])};
+  return {turn,motifs,effects,theme:themes.find(t=>t.name===choices.theme.value),tracks:[...order,order[0]].map(i=>playlist[i])};
 }
 
 export function highlights(data,facts,turn){
@@ -73,7 +103,7 @@ export function highlights(data,facts,turn){
   const windowSize=turn%3===0?1:12;
   const phrases=data.phrases?.length?data.phrases:data.phrase?[data.phrase]:[];
   const phrase=pick(phrases);
-  const repo=pick(data.repos.slice(0,4));
+  const repo=pick(data.repos.slice(0,8));
   return {rate,collaboration,calendar,clock,rhythm,start,windowSize,repo,phrase,
     mostCommon:phrase?.count===phrases[0]?.count};
 }

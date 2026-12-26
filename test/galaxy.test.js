@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {countLines} from '../viz/lines.js';
+import {locateStars} from '../viz/galaxy.js';
 import {mockData} from '../viz/stats.js';
 import {insights} from '../viz/timeline.js';
 import {summaryCards} from '../viz/summary.js';
@@ -28,7 +29,7 @@ test('Line counts use only unique selected commits, cache successes and flag mis
   assert.equal(last.count,2);
   assert.equal(last.done,true);
 });
-test('Cancelling a planet selection stops pending requests and ignores late responses',async t=>{
+test('Cancelling a star selection stops pending requests and ignores late responses',async t=>{
   const controller=new AbortController(),updates=[];
   t.mock.method(globalThis,'fetch',async()=>{
     controller.abort();
@@ -63,4 +64,22 @@ test('Low API quota stops background calls and keeps the verified subtotal',asyn
   assert.equal(latest.done,true);
   assert.ok(latest.count>0&&latest.count<=2);
   assert.equal(latest.additions,latest.count*12);
+});
+
+test('The star map is stable within one edition, personalized and clear of the avatar',()=>{
+  for(const [width,height,count] of [[360,640,15],[844,390,22],[1280,800,60]]){
+    const repos=Array.from({length:count},(_,i)=>({name:'dev/repo-'+i,commits:i+1}));
+    const layout=seed=>locateStars(repos,width,height,seed,48);
+    const stars=layout('dev/2025/1');
+    assert.deepEqual(layout('dev/2025/1'),stars);
+    assert.notDeepEqual(layout('dev/2025/2'),stars);
+    assert.notDeepEqual(layout('other/2025/1'),stars);
+    assert.deepEqual(new Set(stars.map(s=>s.repo)),new Set(repos));
+    stars.forEach(({x,y},i)=>{
+      assert.ok(Math.abs(x)<width/2-22&&Math.abs(y)<height*.26);
+      assert.ok(Math.hypot(x,y)>48+22);
+      for(const other of stars.slice(0,i))assert.ok(Math.hypot(x-other.x,y-other.y)>44);
+    });
+  }
+  assert.deepEqual(locateStars([],360,640,'empty',48),[]);
 });

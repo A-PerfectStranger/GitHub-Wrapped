@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { commonPhrase } from '../viz/wordcloud.js';
-import { planets, refrain, piano, score, stairs } from '../viz/story.js';
+import { comparison, references, refrain, piano, score, stairs } from '../viz/story.js';
 import { publicSummary } from '../viz/public.js';
 
 test('Score and vertical story stay in sync without a visible counter',async()=>{
@@ -28,8 +28,8 @@ test('World comparisons cover exact multiples, remainders and zero',()=>{
   assert.match(piano(88),/88/);
   assert.match(piano(5),/83/);
   assert.match(refrain({text:'otra vez',count:40})[2],/13 pulpos y te sobra uno/);
-  assert.match(planets(8),/Empate/);
-  assert.match(planets(9),/1 más/);
+  assert.match(comparison('planetas','dipper',7)[1],/Justo/);
+  assert.match(comparison('planetas','dipper',8)[1],/1 más/);
 });
 test('An organization uses repository scope and handles a year without commits',async t=>{
   t.mock.method(globalThis,'fetch',async url=>{
@@ -44,4 +44,18 @@ test('An organization uses repository scope and handles a year without commits',
   assert.equal(result.phrase,null);
   assert.equal(result.sample.weekends,0);
   assert.deepEqual(result.repos,[]);
+});
+
+test('Each illustrated reference uses the supplied count, including empty years',()=>{
+  for(const [id,motifs] of Object.entries(references)){
+    for(const n of [0,1,10,52,1234]){
+      const texts=motifs.map(motif=>comparison(id,motif,n,0).join(' '));
+      assert.equal(new Set(texts).size,motifs.length);
+      assert.doesNotMatch(texts.join(' '),/undefined|NaN|Infinity/);
+    }
+  }
+  assert.match(comparison('paris','film',48)[1],/2 segundos/);
+  assert.match(comparison('finde','chess',63)[1],/falta una/);
+  assert.match(comparison('estacion','orbit',3)[0],/^48 vueltas$/);
+  assert.match(comparison('estacion','beat',1)[0],/^172.800 pulsos$/);
 });
