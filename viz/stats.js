@@ -54,14 +54,24 @@ export function mockData(user, year) {
   const calendar = []; let day = new Date(`${year}-01-01T00:00:00Z`), i = 0;
   while (day.toISOString().slice(0, 10) <= end) { calendar.push({ date: day.toISOString().slice(0, 10), count: (++i % 11 === 0 ? 0 : (i * 7) % 13) }); day.setUTCDate(day.getUTCDate() + 1); }
   const languages = [{ name: 'JavaScript', color: '#f1e05a', bytes: 58000 }, { name: 'Python', color: '#3572A5', bytes: 26000 }, { name: 'CSS', color: '#563d7c', bytes: 16000 }];
-  const repos = ['orbital', 'tiny-tools', 'after-hours', 'readme-garden', 'side-quest', 'dotfiles', 'weekend-lab', 'first-light'].map((name, index) => ({ name: `${user}/${name}`, stars: 136 - index * 17, forks: 21 - index * 3, commits: 310 - index * 36, language: languages[index % 3].name, color: languages[index % 3].color, lastPushed: new Date(Math.max(Date.UTC(year, 0, 1), Date.parse(end) - index * 14 * 86400000)).toISOString() }));
+  const repos = ['orbital', 'tiny-tools', 'after-hours', 'readme-garden', 'side-quest', 'dotfiles', 'weekend-lab', 'first-light'].map((name, index) => ({ name: `${user}/${name}`, stars: 136 - index * 17, forks: 21 - index * 3, commits: 310 - index * 36, lines: { additions: 8154 - index * 1023, deletions: 2907 - index * 356 }, language: languages[index % 3].name, color: languages[index % 3].color, lastPushed: new Date(Math.max(Date.UTC(year, 0, 1), Date.parse(end) - index * 14 * 86400000)).toISOString() }));
   const hourHistogram = [26, 19, 12, 9, 4, 2, 1, 1, 2, 3, 5, 7, 4, 3, 5, 7, 8, 11, 12, 8, 8, 14, 23, 31];
-  const sampled=hourHistogram.reduce((a,b)=>a+b);
+  // Distribute all demo commits across hours, keeping the same daily rhythm.
+  const annual=repos.reduce((sum,repo)=>sum+repo.commits,0);
+  const weight=hourHistogram.reduce((a,b)=>a+b);
+  let cumulative=0,sampled=0;
+  for(const [hour,count] of hourHistogram.entries()){
+    cumulative+=count;
+    const next=Math.round(cumulative*annual/weight);
+    hourHistogram[hour]=next-sampled;
+    sampled=next;
+  }
+  const weekends=Math.round(annual*40/weight);
   const phrases=[{text:'ahora sí funciona',count:18},{text:'ajusta las órbitas',count:11},{text:'mejora el contraste',count:7},{text:'prueba en móvil',count:4}];
-  return { user: { login: user, name: 'Explorador del código', avatarUrl: './assets/demo.svg', createdAt: '2008-01-01T00:00:00Z' }, year, totals: { commits: 1472, pullRequests: 86, merged: 72, issues: 34, reviews: 57, newRepos: 8 }, calendar, languages, repos,
+  return { user: { login: user, name: 'Explorador del código', avatarUrl: './assets/demo.svg', createdAt: '2008-01-01T00:00:00Z' }, year, totals: { commits: annual, pullRequests: 86, merged: 72, issues: 34, reviews: 57, newRepos: 8 }, calendar, languages, repos,
     phrase:phrases[0], phrases,
     commitWords: ['orbit', 'design', 'release', 'components', 'accessibility', 'explore', 'performance', 'galaxy', 'styles', 'keyboard', 'deploy', 'readme', 'responsive', 'colors', 'cache', 'public', 'search', 'motion'].map((word, index) => ({ word, count: 60 - index * 3 })),
-    hourHistogram, timeline: milestones(calendar, repos), persona: personality(hourHistogram, 40, sampled, languages, calendar), sample: { commits: sampled, weekends: 40, partial: false, timezone: 'UTC' } };
+    hourHistogram, timeline: milestones(calendar, repos), persona: personality(hourHistogram, weekends, sampled, languages, calendar), sample: { commits: sampled, weekends, partial: false, timezone: 'UTC' } };
 }
 
 export {commonPhrase,phraseSummary} from './wordcloud.js';
