@@ -82,6 +82,68 @@ function showDetails(output,repo,sampled,signal){
   });
 }
 
+function explorer(container,sky,sun,stars,hint,onExplore){
+  const desktop=matchMedia('(hover:hover) and (pointer:fine)');
+  const viewport=document.createElement('div'),field=document.createElement('div');
+  const controls=document.createElement('div');
+  viewport.className='star-map';field.className='star-field';controls.className='map-controls';
+  container.prepend(viewport);viewport.append(field);field.append(sky,sun,stars);
+  container.append(controls);
+  let x=0,y=0,zoom=1,drag;
+  function update(){
+    const clamp=(v,size)=>Math.sign(v)*Math.min(Math.abs(v),size*(zoom-.6)/2);
+    x=clamp(x,viewport.clientWidth);y=clamp(y,viewport.clientHeight);
+    field.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
+    field.style.setProperty('--inverse',1/zoom);
+    reset.textContent=Math.round(zoom*100)+'%';
+    minus.disabled=zoom<=1;plus.disabled=zoom>=4;
+    hint.hidden=true;
+  }
+  function home(){x=y=0;zoom=1;update()}
+  function zoomBy(factor,cx=0,cy=0){
+    onExplore();
+    const next=Math.max(1,Math.min(4,zoom*factor));
+    x=cx+(x-cx)*next/zoom;y=cy+(y-cy)*next/zoom;
+    zoom=next;
+    if(zoom===1)home();else update();
+  }
+  function control(label,text,action){
+    const el=button(label,'');
+    el.textContent=text;el.title=label;el.onclick=action;controls.append(el);
+    return el;
+  }
+  const minus=control('Alejar','−',()=>zoomBy(1/1.25));
+  const reset=control('Centrar y restablecer zoom','100%',()=>{onExplore();home()});
+  const plus=control('Acercar','+',()=>zoomBy(1.25));
+  viewport.addEventListener('wheel',e=>{
+    if(!desktop.matches||e.ctrlKey||e.metaKey||!e.deltaY)return;
+    e.preventDefault();e.stopPropagation();
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+    zoomBy(Math.exp(-delta*.002),e.clientX-innerWidth/2,e.clientY-innerHeight/2);
+  },{passive:false});
+  viewport.onpointerdown=e=>{
+    if(!desktop.matches||e.button||e.pointerType==='touch')return;
+    drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,x,y};
+  };
+  viewport.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId||!(e.buttons&1))return;
+    const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
+    if(!viewport.hasPointerCapture(e.pointerId)){
+      if(Math.hypot(dx,dy)<5)return;
+      viewport.setPointerCapture(e.pointerId);
+      viewport.classList.add('moving');onExplore();
+    }
+    x=drag.x+dx;y=drag.y+dy;update();
+  };
+  viewport.onpointerup=viewport.onpointercancel=viewport.onlostpointercapture=()=>{
+    drag=null;viewport.classList.remove('moving');
+  };
+  viewport.ondblclick=e=>{if(desktop.matches&&!e.target.closest('button'))home()};
+  desktop.addEventListener('change',home);
+  home();
+  return {home,destroy:()=>desktop.removeEventListener('change',home)};
+}
+
 export function renderGalaxy(container,data,avatar,edition,selection,onExplore){
   const {repos,user,year}=data;
   const {turn,theme}=edition;
@@ -93,6 +155,7 @@ export function renderGalaxy(container,data,avatar,edition,selection,onExplore){
   sun.removeAttribute('id');sun.className='sun';sun.setAttribute('aria-hidden','true');
   stars.className='stars';pages.className='sectors';hint.className='star-hint';hint.hidden=true;
   container.replaceChildren(sky,sun,stars,hint,pages,output);
+  const camera=explorer(container,sky,sun,stars,hint,onExplore);
   const max=repos.reduce((m,repo)=>Math.max(m,repo.commits),1);
   let selected=repos.find(repo=>repo.name===selection),controller,page=0,size=0;
   function select(repo){
@@ -116,7 +179,7 @@ export function renderGalaxy(container,data,avatar,edition,selection,onExplore){
   back.textContent='‹';next.textContent='›';
   pages.append(back,counter,next);
   function change(delta){
-    onExplore();page+=delta;select(null);layout();
+    onExplore();camera.home();page+=delta;select(null);layout();
     if(delta>0?next.disabled:back.disabled)(delta>0?back:next).focus();
   }
   back.onclick=()=>change(-1);next.onclick=()=>change(1);
@@ -148,12 +211,13 @@ export function renderGalaxy(container,data,avatar,edition,selection,onExplore){
       function inspect(){
         hint.textContent=repo.name+' · '+amount(repo.commits,'commit')+(repo.stars==null?'':' · '+amount(repo.stars,'estrella'));
         hint.hidden=false;
+        const rect=el.getBoundingClientRect();
         const margin=hint.offsetWidth/2+8;
-        hint.style.left=Math.max(margin,Math.min(width-margin,width/2+x))+'px';
-        hint.style.top=height/2+y-24+'px';
+        hint.style.left=Math.max(margin,Math.min(width-margin,rect.left+rect.width/2))+'px';
+        hint.style.top=Math.max(hint.offsetHeight+8,rect.top-4)+'px';
       }
       el.onpointerenter=e=>{if(e.pointerType!=='touch')inspect()};
-      el.onfocus=()=>{if(el.matches(':focus-visible')){onExplore();inspect()}};
+      el.onfocus=()=>{if(el.matches(':focus-visible')){onExplore();camera.home();inspect()}};
       el.onpointerleave=el.onblur=()=>hint.hidden=true;
       stars.append(el);
     }
@@ -170,6 +234,6 @@ export function renderGalaxy(container,data,avatar,edition,selection,onExplore){
   resize.observe(sky);
   return {
     get selection(){return selected?.name},
-    destroy(){controller?.abort();resize.disconnect()}
+    destroy(){camera.destroy();controller?.abort();resize.disconnect()}
   };
 }

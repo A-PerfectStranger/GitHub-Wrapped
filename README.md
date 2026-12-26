@@ -17,15 +17,17 @@ Escribe el nombre de un perfil o una organización, elige el año y pulsa la fle
 | Pausar o reanudar | Espacio o el botón central |
 | Volver al buscador | Esc o **Salir** |
 | Guardar una postal en PNG | **Descargar tarjeta** |
-| Empezar otra edición | ↓ desde la última diapositiva |
+| Empezar otra edición | Salir y volver a consultar el perfil |
 
-Cada recorrido combina uno de seis temas con siete tipos de transición. La banda sonora mezcla doce pistas originales de Sound y recupera la primera en el cierre. Al repetir un perfil y año en la misma pestaña cambian el tema, las transiciones de cada escena, la distribución de las estrellas y el orden de la música. Cada una de las cuatro escenas de comparación tiene cuatro referencias ilustradas. La mezcla se conserva al retroceder o avanzar. Las cifras proceden del mismo historial.
+Cada recorrido combina uno de seis temas con siete tipos de transición. La banda sonora mezcla doce pistas originales de Sound y se detiene al llegar a las tarjetas finales. Al repetir un perfil y año en la misma pestaña cambian el tema, las transiciones de cada escena, la distribución de las estrellas y el orden de la música. Cada una de las cuatro escenas de comparación tiene cuatro referencias ilustradas. La mezcla se conserva al retroceder o avanzar. Las cifras proceden del mismo historial.
 
 Los enlaces directos se abren en pausa. Si tu dispositivo pide reducir el movimiento, la presentación comienza en pausa y las estrellas quedan estáticas. Puedes recorrer las diapositivas a tu ritmo.
 
 ## Explora tus repositorios
 
 ![Galaxia de la demo con un repositorio seleccionado y sus líneas añadidas y eliminadas](docs/universo.jpg)
+
+En escritorio usa la rueda para acercarte, arrastra para desplazarte y pulsa el porcentaje para volver al centro. Usa las flechas para cambiar de escena.
 
 Pasa el ratón por una estrella para ver el nombre del repositorio y sus commits. Para ver los detalles, pulsa la estrella o selecciónala con Tab y confirma con Intro. La presentación se detiene mientras exploras. Vuelve a pulsar la estrella para quitar la selección.
 

@@ -239,18 +239,18 @@ function updateProgress(){
 function tick(now){
   elapsed+=Math.min(500,now-last);last=now;
   if(elapsed>=duration){
-    if(chapter===slides.length-1){elapsed=duration;updateProgress();play(false);return}
     show(chapter+1);
+    if(!playing)return;
   }
   updateProgress();frame=requestAnimationFrame(tick);
 }
 function play(value){
+  if(value&&chapter===slides.length-1)return;
   playing=value;
   cancelAnimationFrame(frame);
   $('#toggle use').setAttribute('href',value?'#pause':'#play');
   $('#toggle').setAttribute('aria-label',value?'Pausar':'Reproducir');
   if(value){
-    if(elapsed>=duration){startEdition();show(0)}
     last=performance.now();frame=requestAnimationFrame(tick);if(sound)listen();
   }else music.pause();
   document.body.classList.toggle('paused',!value);
@@ -306,14 +306,18 @@ function show(index){
   slides.forEach((slide,i)=>slide.hidden=i!==chapter);
   [...$('#progress').children].forEach((button,i)=>button.setAttribute('aria-current',chapter===i?'step':'false'));
   $('#prev').disabled=chapter===0;
-  $('#next').setAttribute('aria-label',chapter===slides.length-1?'Repetir con otra mezcla':'Siguiente');
-  track(edition.tracks[index]);render(index);fit();
+  const end=chapter===slides.length-1;
+  $('#next').hidden=$('#toggle').hidden=end;
+  if(end){
+    elapsed=duration;
+    play(false);
+  }else track(edition.tracks[index]);
+  render(index);fit();
   scene(index,!playing,edition);updateProgress();
 }
 function manual(index){
-  if(index<0)return;
-  if(index===slides.length)startEdition();
-  show(index%slides.length);
+  if(index<0||index>=slides.length)return;
+  show(index);
   if(!playing&&!explicitlyPaused&&!reduced.matches)play(true);
 }
 score.forEach(({label:name},i)=>{
