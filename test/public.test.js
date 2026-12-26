@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { publicSummary } from '../viz/public.js';
+import { publicSummary, publicHistory } from '../viz/public.js';
 
 test('Pages keeps public annual counts distinct from the commit sample, with no credentials',async t=>{
   const calls=[];
@@ -62,7 +62,7 @@ function organization(t,search,remaining=10){
   });
   return calls;
 }
-test('Incomplete annual commits are replaced by disjoint quarters and a public sample',async t=>{
+test('Incomplete annual counts are replaced by disjoint quarters before loading further pages',async t=>{
   const calls=organization(t,({kind,range})=>{
     if(kind!=='commits')return;
     if(range===yearRange)return {incomplete_results:true,total_count:1234};
@@ -72,11 +72,13 @@ test('Incomplete annual commits are replaced by disjoint quarters and a public s
       commit:{author:{date:date+'T09:00:00Z'},message:hidden?'private message':'Ahora sí funciona'}
     }))};
   });
-  const data=await publicSummary('team',2024);
+  const {value:data}=await publicHistory('team',2024).next();
   assert.deepEqual(calls.slice(5).map(x=>x.range),quarters);
-  assert.ok(calls.slice(5).every(x=>x.size===25&&x.q.includes('org:team author-date:')&&x.q.endsWith('is:public')));
+  assert.ok(calls.slice(5).every(x=>x.size===100&&x.q.includes('org:team author-date:')&&x.q.endsWith('is:public')));
   assert.equal(data.totals.commits,80006);
-  assert.equal(data.sample.partial,false);
+  assert.equal(data.sample.partial,true);
+  assert.equal(data.sample.loading,true);
+  assert.deepEqual(data.sample.incomplete,[]);
   assert.equal(data.sample.commits,4);
   assert.equal(data.phrase.count,4);
   assert.doesNotMatch(JSON.stringify(data),/private/);
@@ -85,7 +87,7 @@ test('A timed-out quarter can be replaced with months including leap day',async 
   const calls=organization(t,({kind,range})=>{
     if(kind==='commits'&&[yearRange,quarters[0]].includes(range))return {total_count:99,incomplete_results:true};
   });
-  const data=await publicSummary('team',2024);
+  const {value:data}=await publicHistory('team',2024).next();
   assert.deepEqual(calls.slice(9).map(x=>x.range),['2024-01-01..2024-01-31','2024-02-01..2024-02-29','2024-03-01..2024-03-31']);
   assert.equal(data.totals.commits,6);
   assert.deepEqual(data.sample.incomplete,[]);
@@ -97,7 +99,7 @@ test('Insufficient quota or rate limit preserves the annual estimate and marks o
       if(range===yearRange)return {total_count:895,incomplete_results:true};
       if(range===quarters[1])return new Response(null,{status:429});
     },remaining);
-    const data=await publicSummary('team',2024);
+    const {value:data}=await publicHistory('team',2024).next();
     assert.equal(data.totals.commits,895);
     assert.equal(data.sample.partial,true);
     assert.deepEqual(data.sample.incomplete,['commits']);
@@ -110,12 +112,13 @@ test('Recounts keep merged PR filters and suppress a ratio with an incomplete de
     if(q.includes('is:merged'))return {total_count:5,incomplete_results:range===yearRange};
     if(q.startsWith('type:pr'))return {total_count:22,incomplete_results:true};
   },2);
-  const data=await publicSummary('team',2024);
+  const {value:data}=await publicHistory('team',2024).next();
   assert.deepEqual(data.sample.incomplete,['pullRequests','merged']);
   assert.equal(data.totals.merged,null);
   assert.equal(calls.length,6);
   globalThis.fetch.mock.restore();
-  const retry=organization(t,({q,range})=>{
+  const retry=organization(t,({kind,q,range})=>{
+    if(kind==='commits')return {total_count:0};
     if(q.includes('is:merged'))return {total_count:5,incomplete_results:range===yearRange};
     if(q.startsWith('type:pr'))return {total_count:22};
   });

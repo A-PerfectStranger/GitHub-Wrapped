@@ -70,13 +70,13 @@ function upstream({ user = profile(), errors, restStatus = 200, restHeaders = {}
     return Response.json(restStatus === 200 ? [{ sha: 'shared-sha', commit: { message: 'feat: galaxy orbit', author: { date: `${year}-01-01T23:00:00Z` } } }, { sha: `sha-${i}`, commit: { message: 'fix: keyboard galaxy', author: { date: `${year}-01-02T23:00:00Z` } } }] : { message: 'error' }, { status: restStatus, headers: restHeaders });
   };
 }
-test('real collection signs JWT, filters private details, bounds REST, and deduplicates commits', async () => {
+test('real collection signs JWT, filters private details, queries every public repo and deduplicates commits', async () => {
   configure(); calls = []; upstream();
   const result = await request(`/api/wrapped?user=octocat&year=${year}`);
   assert.equal(result.status, 200); assert.equal(result.body.repos.length, 9); assert.equal(result.body.totals.commits, 800);
-  assert.equal(result.body.sample.commits, 9); assert.equal(result.body.calendar.length, 2); assert.equal(result.body.languages[0].bytes, 800);
+  assert.equal(result.body.sample.commits, 10); assert.equal(result.body.calendar.length, 2); assert.equal(result.body.languages[0].bytes, 800);
   assert.equal(result.body.persona.title, 'Búho nocturno'); assert.ok(!JSON.stringify(result.body).includes('PRIVATE')); assert.ok(!JSON.stringify(result.body).includes('server-only-token'));
-  const rest = calls.filter(call => call.url.includes('/commits?')); assert.equal(rest.length, 8); assert.ok(rest.every(call => !call.url.includes('/repo-0/') && call.url.includes('per_page=100')));
+  const rest = calls.filter(call => call.url.includes('/commits?')); assert.equal(rest.length, 9); assert.ok(rest.every(call => !call.url.includes('/repo-0/') && call.url.includes('per_page=100')));
   assert.equal(calls.filter(call => call.url.endsWith('/graphql')).length, 1);
   const variables = JSON.parse(calls.find(call => call.url.endsWith('/graphql')).options.body).variables; assert.equal(variables.from, `${year}-01-01T00:00:00Z`); assert.equal(variables.to, `${year}-12-31T23:59:59Z`);
   assert.equal(installationCalls, 1);
@@ -101,3 +101,27 @@ test('empty years and unexpected failures remain valid JSON', async () => {
 });
 
 test('upstream deadlines return 504 without exposing internals', async () => { globalThis.fetch = async () => { throw new DOMException('private upstream trace', 'TimeoutError'); }; const result = await request('/api/wrapped?user=octocat'); assert.equal(result.status, 504); assert.equal(result.headers['Cache-Control'], 'no-store'); assert.ok(!result.body.error.includes('private')); });
+
+test('The GitHub App reads the last page of commit titles and hours for a public repo',async()=>{
+  const user=profile();
+  const collection=user.contributionsCollection;
+  collection.commitContributionsByRepository=collection.commitContributionsByRepository.slice(0,2);
+  collection.totalCommitContributions=151;
+  upstream({user});
+  const graph=globalThis.fetch,pages=[];
+  globalThis.fetch=async (url,options)=>{
+    if(!url.includes('/commits?'))return graph(url,options);
+    const page=Number(new URL(url).searchParams.get('page'));
+    pages.push(page);
+    return Response.json(Array.from({length:page===1?100:51},(_,i)=>({
+      sha:page+'-'+i,commit:{message:page===1?'first':'Nueva versión',author:{date:year+'-01-01T12:30:00Z'}}
+    })));
+  };
+  const {body}=await request('/api/wrapped?user=octocat&year='+year);
+  assert.deepEqual(pages,[1,2]);
+  assert.equal(body.sample.complete,true);
+  assert.equal(body.sample.commits,151);
+  assert.equal(body.hourHistogram[12],151);
+  assert.equal(body.repos[0].commits,151);
+  assert.deepEqual(body.phrase,{text:'Nueva versión',count:51});
+});

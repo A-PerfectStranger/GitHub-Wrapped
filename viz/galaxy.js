@@ -23,7 +23,7 @@ function texture(color,index){
   return canvas;
 }
 const tau = 2 * Math.PI;
-export function renderGalaxy(container, repos, avatar, sampled, turn=0) {
+export function renderGalaxy(container, repos, avatar, sampled, turn=0, selection) {
   const space=document.createElement('div'), surface=document.createElement('canvas');
   const sun=avatar.cloneNode(true);
   sun.removeAttribute('id');sun.className='sun';
@@ -36,18 +36,25 @@ export function renderGalaxy(container, repos, avatar, sampled, turn=0) {
     return;
   }
   repos.forEach(({name},i)=>select.add(new Option(name,i)));
+  let group=-1,sorted,textures;
   function selectRepo(index) {
     select.selectedIndex=index;
     const repo=repos[index];
-    output.textContent=repo.commits+(repo.commits===1?' commit':' commits')+(sampled?' en la muestra':'')+' · '+repo.language+
+    // Draw at most 60 planets at once, with every repository available in the selector.
+    const start=Math.floor(index/60)*60;
+    if(start!==group){
+      group=start;
+      sorted=repos.slice(start,start+60).map((repo,i)=>({i:i+start,repo}))
+        .sort((a,b)=>(Date.parse(b.repo.lastPushed)||0)-(Date.parse(a.repo.lastPushed)||0));
+      textures=new Map(sorted.map(({i,repo})=>[i,texture(repo.color,i)]));
+      setup();
+    }
+    output.textContent=repo.commits+(repo.commits===1?' commit':' commits')+(sampled?(repo.commits===1?' analizado':' analizados'):'')+(repo.language==='Sin datos'?'':' · '+repo.language)+
       (repo.stars==null?'':' · '+repo.stars+(repo.stars===1?' estrella · ':' estrellas · ')+repo.forks+(repo.forks===1?' fork':' forks'));
   }
-  selectRepo(turn%repos.length);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const ctx=surface.getContext('2d');
-  const sorted=repos.map((repo,i)=>({i,repo})).sort((a,b)=>(Date.parse(b.repo.lastPushed)||0)-(Date.parse(a.repo.lastPushed)||0));
   const max=Math.max(1,...repos.map(r=>r.commits));
-  const textures=repos.map((repo,i)=>texture(repo.color,i));
   let width,height,nodes=[],frame,phase=turn%17,last=0,running=false,sky,tilt;
   function setup() {
     width=surface.clientWidth;height=surface.clientHeight;
@@ -126,7 +133,7 @@ export function renderGalaxy(container, repos, avatar, sampled, turn=0) {
         }
       };
       if(i%3===0)ring(Math.PI,tau);
-      ctx.save();ctx.rotate(Math.atan2(-y,-x));ctx.drawImage(textures[i],-r,-r,2*r,2*r);ctx.restore();
+      ctx.save();ctx.rotate(Math.atan2(-y,-x));ctx.drawImage(textures.get(i),-r,-r,2*r,2*r);ctx.restore();
       if(i%3===0)ring(0,Math.PI);
       if(i===selected){
         ctx.beginPath();ctx.lineWidth=1.5;ctx.strokeStyle='#fff';
@@ -160,7 +167,9 @@ export function renderGalaxy(container, repos, avatar, sampled, turn=0) {
   const refresh=()=>motion();
   reduced.addEventListener('change',refresh);
   document.addEventListener('visibilitychange',refresh);
-  setup();motion(true);
+  const previous=repos.findIndex(repo=>repo.name===selection);
+  selectRepo(previous>=0?previous:turn%repos.length);
+  motion(true);
   return {
     motion,
     destroy(){

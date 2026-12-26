@@ -50,24 +50,51 @@ async function collect(user, year) {
     item.bytes += size; languageMap.set(node.name, item);
   }
   const languages = [...languageMap.values()].sort((a, b) => b.bytes - a.bytes);
-  const repos = allRepos.slice(0, 60).map(({ repository: r, contributions }) => ({ name: r.nameWithOwner, stars: r.stargazerCount, forks: r.forkCount, commits: contributions.totalCount, language: r.primaryLanguage?.name || 'Sin lenguaje', color: r.primaryLanguage?.color || '#b9ff66', lastPushed: r.pushedAt }));
-  let partial = false;
-  const batches = await Promise.all(allRepos.slice(0, 8).map(async ({ repository }) => {
-    try { return await github(`/repos/${repository.nameWithOwner.split('/').map(encodeURIComponent).join('/')}/commits?${new URLSearchParams({ author: user, since: from, until: to, per_page: '100' })}`, auth, { signal }); }
-    catch (error) { if (error.status === 429) throw error; partial = true; return []; }
-  }));
-  const seen = new Set(), commits = batches.flat().filter(commit => { if (seen.has(commit.sha)) return false; seen.add(commit.sha); return true; });
+  const repos = allRepos.map(({ repository: r, contributions }) => ({ name: r.nameWithOwner, stars: r.stargazerCount, forks: r.forkCount, commits: contributions.totalCount, language: r.primaryLanguage?.name || 'Sin lenguaje', color: r.primaryLanguage?.color || '#b9ff66', lastPushed: r.pushedAt }));
+  // The calendar comes from GraphQL. Page through every public repo for titles and hours.
+  const seen=new Set(),commits=[];
+  let partial=allRepos.length===100,next=0;
+  async function collectRepo(){
+    while(next<repos.length&&!signal.aborted){
+      const repo=repos[next++];
+      const path=repo.name.split('/').map(encodeURIComponent).join('/');
+      const local=new Set();
+      try{
+        for(let page=1;;page++){
+          const params=new URLSearchParams({author:user,since:from,until:to,per_page:100,page});
+          const batch=await github('/repos/'+path+'/commits?'+params,auth,{signal});
+          const before=local.size;
+          for(const item of batch){
+            if(!item.sha||local.has(item.sha))continue;
+            local.add(item.sha);
+            if(seen.has(item.sha))continue;
+            seen.add(item.sha);
+            commits.push({date:item.commit.author?.date,message:item.commit.message.split('\n',1)[0]});
+          }
+          if(batch.length<100)break;
+          if(before===local.size){partial=true;break}
+        }
+        if(local.size)repo.commits=local.size;
+      }catch(error){
+        if(error.status===429)throw error;
+        partial=true;
+      }
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4,repos.length)},collectRepo));
+  repos.sort((a,b)=>b.commits-a.commits);
+  partial||=signal.aborted||commits.length!==c.totalCommitContributions;
   const hourHistogram = Array(24).fill(0); let weekends = 0, sampled = 0;
   for (const item of commits) {
-    const date = new Date(item.commit.author?.date);
-    if (Number.isNaN(date.getTime())) continue;
+    const date = new Date(item.date);
+    if (Number.isNaN(date.getTime())) {partial=true;continue;}
     hourHistogram[date.getUTCHours()]++; sampled++;
     if ([0, 6].includes(date.getUTCDay())) weekends++;
   }
   return { user: { login: profile.login, name: profile.name, avatarUrl: profile.avatarUrl, createdAt: profile.createdAt }, year,
     totals: { commits: c.totalCommitContributions, pullRequests: c.totalPullRequestContributions, issues: c.totalIssueContributions, reviews: c.totalPullRequestReviewContributions, newRepos: c.totalRepositoryContributions },
-    calendar, languages, repos, ...phraseSummary(commits.map(item => item.commit.message)), commitWords: wordsFrom(commits.map(item => item.commit.message)), hourHistogram,
-    timeline: milestones(calendar, repos, c), persona: personality(hourHistogram, weekends, sampled, languages, calendar), sample: { commits: commits.length, weekends, partial, timezone: 'UTC' } };
+    calendar, languages, repos, ...phraseSummary(commits.map(item => item.message)), commitWords: wordsFrom(commits.map(item => item.message)), hourHistogram,
+    timeline: milestones(calendar, repos, c), persona: personality(hourHistogram, weekends, sampled, languages, calendar), sample: { commits: commits.length, weekends, partial, complete:!partial, timezone: 'UTC' } };
 }
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', 'https://a-perfectstranger.github.io');
@@ -81,7 +108,7 @@ export default async function handler(req, res) {
     if (!USER.test(user)) throw new ApiError(400, 'Introduce un usuario de GitHub válido (1–39 letras, números o guiones).');
     if (!/^\d{4}$/.test(raw) || year < 2008 || year > new Date().getUTCFullYear()) throw new ApiError(400, 'Elige un año válido entre 2008 y el actual.');
     const data = params.get('mock') === '1' ? mockData(user, year) : await collect(user, year);
-    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
+    if(!data.sample.partial)res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
     res.statusCode = 200; res.end(JSON.stringify(data));
   } catch (error) {
     res.statusCode = error.status || (error.name === 'TimeoutError' ? 504 : 500);
