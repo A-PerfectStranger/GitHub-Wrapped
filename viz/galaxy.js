@@ -90,8 +90,25 @@ function explorer(container,sky,sun,stars,hint,onExplore){
   container.prepend(viewport);viewport.append(field);field.append(sky,sun,stars);
   container.append(controls);
   let x=0,y=0,zoom=1,drag;
+  let flight;
+  function focusStar(el){
+    flight?.cancel();
+    const before=field.style.transform;
+    const rect=el.getBoundingClientRect();
+    const side=innerHeight<=590&&innerWidth>=640;
+    const ratio=Math.min(4,Math.max(2.5,zoom*1.4))/zoom;
+    x=(x+innerWidth/2-rect.left-rect.width/2)*ratio-(side?innerWidth*.22:0);
+    y=(y+innerHeight/2-rect.top-rect.height/2)*ratio-(side?0:innerHeight*.12);
+    zoom*=ratio;
+    update();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      flight=field.animate({transform:[before,field.style.transform]},
+        {duration:650,easing:'cubic-bezier(.2,.75,.2,1)'});
+    }
+  }
   function update(){
-    const clamp=(v,size)=>Math.sign(v)*Math.min(Math.abs(v),size*(zoom-.6)/2);
+    flight?.cancel();
+    const clamp=(v,size)=>Math.sign(v)*Math.min(Math.abs(v),size*(zoom===1?.2:zoom*.5+.24));
     x=clamp(x,viewport.clientWidth);y=clamp(y,viewport.clientHeight);
     field.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
     field.style.setProperty('--inverse',1/zoom);
@@ -141,10 +158,10 @@ function explorer(container,sky,sun,stars,hint,onExplore){
   viewport.ondblclick=e=>{if(desktop.matches&&!e.target.closest('button'))home()};
   desktop.addEventListener('change',home);
   home();
-  return {home,destroy:()=>desktop.removeEventListener('change',home)};
+  return {home,focusStar,destroy:()=>desktop.removeEventListener('change',home)};
 }
 
-export function renderGalaxy(container,data,avatar,edition,selection,onExplore){
+export function renderGalaxy(container,data,avatar,edition,selection,onExplore,isDemo){
   const {repos,user,year}=data;
   const {turn,theme}=edition;
   const seed=user.login+'/'+year+'/'+turn;
@@ -162,7 +179,9 @@ export function renderGalaxy(container,data,avatar,edition,selection,onExplore){
     controller?.abort();
     selected=repo;
     for(const star of stars.children)star.setAttribute('aria-pressed',star.repo===repo);
+    output.classList.toggle('repo-card',!!repo);
     if(!repo){
+      camera.home();
       output.textContent=!repos.length?'No hay repositorios con commits en este periodo.':[
         'Toca una estrella para ver los cambios de su repositorio.',
         'Cada estrella es un repo. Tócala para ver sus commits.',
@@ -173,6 +192,28 @@ export function renderGalaxy(container,data,avatar,edition,selection,onExplore){
     }
     controller=new AbortController();
     showDetails(output,repo,data.publicSearch&&!data.sample.complete,controller.signal);
+    const close=button('Cerrar tarjeta','close-repo');
+    close.textContent='×';
+    close.onclick=()=>{
+      const star=stars.querySelector('[aria-pressed=true]');
+      select(null);
+      star?.focus({preventScroll:true});
+    };
+    output.append(close);
+    if(isDemo){
+      const note=document.createElement('small');
+      note.textContent='Repositorio ficticio de la demo';
+      output.append(note);
+    }else{
+      const link=document.createElement('a');
+      link.href='https://github.com/'+repo.name.split('/').map(encodeURIComponent).join('/');
+      link.target='_blank';link.rel='noopener noreferrer';
+      link.textContent='Abrir en GitHub ↗';
+      output.append(link);
+    }
+    const star=stars.querySelector('[aria-pressed=true]');
+    if(star)camera.focusStar(star);
+    close.focus({preventScroll:true});
   }
   const back=button('Grupo anterior de repositorios',''),next=button('Grupo siguiente de repositorios','');
   const counter=document.createElement('span');
@@ -222,6 +263,7 @@ export function renderGalaxy(container,data,avatar,edition,selection,onExplore){
       stars.append(el);
     }
     annotate(nodes,width,height,center);
+    if(selected)camera.focusStar(stars.querySelector('[aria-pressed=true]'));
     if(focused)nodes.find(node=>node.repo===focused)?.el.focus({preventScroll:true});
   }
   select(selected);
@@ -233,6 +275,7 @@ export function renderGalaxy(container,data,avatar,edition,selection,onExplore){
   });
   resize.observe(sky);
   return {
+    close(){output.querySelector('.close-repo')?.click()},
     get selection(){return selected?.name},
     destroy(){camera.destroy();controller?.abort();resize.disconnect()}
   };

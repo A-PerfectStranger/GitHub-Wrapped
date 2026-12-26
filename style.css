@@ -324,12 +324,12 @@ footer a{font-size:14px;min-height:32px}
 .star-map,.star-field{position:absolute;inset:0}
 .star-map{overflow:clip}
 .star-field{isolation:isolate}
+.star,.sun{scale:var(--inverse,1)}
 .map-controls{display:none}
 @media(hover:hover) and (pointer:fine){
   .star-map{cursor:grab;user-select:none}
   .star-map img{pointer-events:none}
   .star-map.moving,.moving .star{cursor:grabbing}
-  .star,.sun{scale:var(--inverse,1)}
   .map-controls{display:flex;position:absolute;right:var(--edge);top:15%;translate:0 -50%;background:#080e1def;border:1px solid #ffffff36;border-radius:12px}
   .map-controls button{width:48px;height:40px;font-size:22px}
   .map-controls button:nth-child(2){font-size:13px;font-variant-numeric:tabular-nums}
@@ -342,3 +342,24 @@ footer a{font-size:14px;min-height:32px}
 }
 @keyframes galactic-drift{from{rotate:-3deg;scale:.96}to{rotate:3deg;scale:1.04}}
 @keyframes nebula-drift{from{rotate:-4deg;scale:1.14}to{rotate:4deg;scale:1.24}}
+
+#galaxy output.repo-card{
+  top:47%;translate:-50% 0;width:min(400px,92vw);max-width:92vw;
+  background:#0c1222f7;border:1px solid #ffffff30;border-radius:16px;
+  padding:20px;gap:10px;text-align:left;text-wrap:wrap;font-size:14px;
+  box-shadow:0 12px 48px #0006;animation:card-entry .42s var(--ease) both
+}
+#galaxy .repo-card b{padding-right:32px;font-size:18px;line-height:24px}
+.close-repo{position:absolute;right:8px;top:8px;width:40px;height:40px;font-size:24px}
+#galaxy .repo-card a{margin-top:4px;background:var(--ink);color:#101624;border-radius:9px;height:40px;font-weight:600;text-shadow:none}
+#galaxy .repo-card a:hover{background:var(--accent)}
+#galaxy .repo-card small{color:#bbc6da}
+#galaxy .star[aria-pressed=true]::after{scale:1.6}
+#galaxy .star[aria-pressed=true]>span{visibility:hidden}
+@keyframes card-entry{from{opacity:0;transform:translateY(12px)}}
+@media(max-height:590px) and (min-width:640px){
+  #galaxy output.repo-card{top:51%;left:72%;translate:-50% -50%;width:min(380px,48vw);padding:14px;gap:6px}
+}
+@media(max-height:650px) and (max-width:639px){
+  #galaxy output.repo-card{padding:12px;gap:5px;font-size:13px}
+}

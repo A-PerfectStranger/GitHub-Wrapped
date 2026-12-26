@@ -211,7 +211,7 @@ function render(index,selection){
   }
   if(id==='balance')renderSummary($('#cards'),data,facts,edition.theme,featured.phrase);
   if(id==='galaxia'){
-    galaxy=renderGalaxy($('#galaxy'),data,$('#avatar'),edition,selection,()=>{if(playing)play(false)});
+    galaxy=renderGalaxy($('#galaxy'),data,$('#avatar'),edition,selection,()=>{if(playing)play(false)},isDemo);
   }
 }
 function fit(){
@@ -338,6 +338,7 @@ $('#exit').onclick=()=>{
 };
 document.addEventListener('keydown',e=>{
   if(chapter<0||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='Escape'&&galaxy?.selection){galaxy.close();return}
   if(e.key==='Escape'){$('#exit').click();return}
   if(e.target.closest('input,select'))return;
   const delta={ArrowUp:-1,ArrowDown:1,PageUp:-1,PageDown:1}[e.key];
