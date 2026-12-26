@@ -1,7 +1,7 @@
 import { nextEdition, highlights } from './viz/remix.js';
 import { visualizer, poster } from './viz/orb.js';
 import { mockData } from './viz/stats.js';
-import { publicSummary } from './viz/public.js';
+import { publicHistory } from './viz/public.js';
 import { renderGalaxy } from './viz/galaxy.js';
 import { amount, score, piano, refrain, planets, stairs } from './viz/story.js';
 import { renderTimeline, insights } from './viz/timeline.js';
@@ -20,7 +20,7 @@ const params = new URLSearchParams(location.search);
 const valid = /^[a-zA-Z0-9-]{1,39}$/;
 let data, chapter=-1, elapsed=0, last=0, playing=false, sound=true, galaxy, frame;
 let facts, isDemo=false, countFrame, explicitlyPaused=false;
-let edition, featured;
+let edition, featured, collection, progress;
 const duration=12000;
 function startEdition(){
   edition=nextEdition((isDemo?'demo:':'profile:')+data.user.login.toLowerCase()+'/'+data.year);
@@ -99,17 +99,9 @@ function languages(){
   const quips=['El compilador hace de intérprete.','Por fin un gráfico donde el punto y coma es opcional.','¿Subtítulos? Mejor comentarios.'];
   $('#basis').textContent=total?basis+' '+quips[edition.turn%quips.length]:'No se pudo identificar el lenguaje de estos repos.';
 }
-function render(index){
-  const {commits,pullRequests,reviews,merged}=data.totals;
+function showCoverage(index){
   const id=slides[index].id;
-  const {sampled,top,streak}=facts;
-  const {turn}=edition;
-  const alternate=turn%2;
-  const pick=options=>options[turn%options.length];
-  const team=data.organization;
-  const percent=(n,d)=>Math.round(n*100/d)+'%';
   const sampledData=['horario','frase','finde'].includes(id)||(data.publicSearch&&index>=3);
-  $('#source-label').textContent=isDemo?'Demo':team?'Organización':'';
   const incomplete=data.sample.incomplete;
   let warning=data.sample.partial?'Resultados parciales':'';
   if(incomplete){
@@ -119,7 +111,31 @@ function render(index){
     warning=missing.length?'Recuento parcial de '+missing.map(field=>labels[field]).join(', '):'';
     if(['lenguajes','galaxia'].includes(id)&&incomplete.includes('metadata'))warning='Faltan detalles de repos';
   }
-  $('#scope').textContent=[sampledData?'Muestra de '+amount(data.sample.commits,'commit'):'',warning].filter(Boolean).join(' · ');
+  const {commits,complete,loading}=data.sample;
+  let label='';
+  if(loading){
+    const state=progress?.state==='waiting'?'Esperando cuota':'Analizando';
+    label=state+' · '+format(progress?.loaded??commits)+' de '+amount(data.totals.commits,'commit');
+  }else if(sampledData){
+    if(complete)label='Año completo · '+amount(commits,'commit');
+    else if(complete===false)label='Parcial · '+format(commits)+' de '+amount(data.totals.commits,'commit');
+    else label='Muestra de '+amount(commits,'commit');
+  }
+  $('#scope').textContent=[label,warning].filter(Boolean).join(' · ');
+}
+
+function render(index,selection){
+  const {commits,pullRequests,reviews,merged}=data.totals;
+  const id=slides[index].id;
+  const {sampled,top,streak}=facts;
+  const {turn}=edition;
+  const alternate=turn%2;
+  const pick=options=>options[turn%options.length];
+  const team=data.organization;
+  const percent=(n,d)=>Math.round(n*100/d)+'%';
+  const incomplete=data.sample.incomplete;
+  $('#source-label').textContent=isDemo?'Demo':team?'Organización':'';
+  showCoverage(index);
   if(id==='resumen'){
     $('#resumen>p').textContent=alternate?'El contador de '+data.year+' marca':'En '+data.year+(team?' sumaron':' hiciste');
     $('#resumen em').textContent=commits===1?'commit':'commits';
@@ -209,7 +225,7 @@ function render(index){
     $('#universe').textContent=data.repos.length?pick(['Toca un planeta. Cada repo tiene su órbita.',
       'Elige un repo. No hace falta traje espacial.','Toca un planeta para explorar sus commits.',
       'Elige un planeta. El combustible corre por cuenta de Git.']):'';
-    galaxy=renderGalaxy($('#galaxy'),data.repos,$('#avatar'),data.publicSearch,turn);
+    galaxy=renderGalaxy($('#galaxy'),data.repos,$('#avatar'),data.publicSearch&&!data.sample.complete,turn,selection);
   }
 }
 function fit(){
@@ -309,6 +325,7 @@ $('#prev').onclick=()=>manual(chapter-1);
 $('#next').onclick=()=>manual(chapter+1);
 $('#toggle').onclick=()=>{explicitlyPaused=playing;play(!playing)};
 $('#exit').onclick=()=>{
+  collection?.abort();
   play(false);galaxy?.destroy();galaxy=null;chapter=-1;
   $('#story').hidden=$('#exit').hidden=true;$('#cover').hidden=false;
   document.body.classList.remove('in-story','paused','daylight');scene(-1);
@@ -342,21 +359,49 @@ $('#stage').ontouchend=e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden && playing)play(false)});
 reduced.addEventListener('change',()=>{if(reduced.matches && chapter>=0)play(false)});
 const cache=new Map();
-async function request(user,year,signal) {
+async function* request(user,year,signal) {
   const key=user.toLowerCase()+'/'+year;
   const cached=cache.get(key);
-  if(cached&&Date.now()-cached.time<600000)return cached.data;
+  if(cached&&Date.now()-cached.time<600000){yield cached.data;return}
   if(apiOrigin || (!location.hostname.endsWith('.github.io') && location.pathname==='/' )){
     const res=await fetch(apiOrigin+'/api/wrapped?'+new URLSearchParams({user,year}),{signal});
     if(res.status!==503 && res.headers.get('Content-Type')?.includes('application/json')){
       const result=await res.json();
       if(!res.ok)throw new Error(result.error);
-      return result;
+      yield result;return;
     }
   }
-  const data=await publicSummary(user,year,signal);
-  if(!data.sample.partial)cache.set(key,{time:Date.now(),data});
-  return data;
+  function report(value){
+    if(signal.aborted||chapter<0)return;
+    progress=value;
+    showCoverage(chapter);
+  }
+  for await(const result of publicHistory(user,year,signal,report)){
+    if(!result.sample.partial)cache.set(key,{time:Date.now(),data:result});
+    yield result;
+  }
+}
+
+async function completeHistory(stream,signal){
+  try{
+    for await(const result of stream){
+      if(signal.aborted||chapter<0)return;
+      const sameTotal=data.totals.commits===result.totals.commits&&data.sample.incomplete.includes('commits')===result.sample.incomplete.includes('commits');
+      data=result;
+      facts=insights(data);
+      featured=highlights(data,facts,edition.turn);
+      if(chapter===2||chapter<2&&sameTotal){showCoverage(chapter);continue}
+      const selection=$('#galaxy select')?.selectedOptions[0]?.text;
+      galaxy?.destroy();galaxy=null;
+      cancelAnimationFrame(countFrame);
+      render(chapter,selection);fit();galaxy?.motion(playing);
+    }
+  }catch(error){
+    if(signal.aborted)return;
+    data.sample.loading=false;
+    data.sample.partial=true;
+    showCoverage(chapter);
+  }
 }
 async function load(mock,gesture) {
   const user=mock?'demo':$('#username').value.trim().replace(/^@/,'');
@@ -371,11 +416,18 @@ async function load(mock,gesture) {
   $('#cover').hidden=true;$('#launch').hidden=false;
   scene(-2);
   explicitlyPaused=false;
+  collection?.abort();
+  const controller=new AbortController();
+  collection=controller;
+  const {signal}=controller;
+  progress=null;
+  const deadline=setTimeout(()=>controller.abort(new DOMException('GitHub','TimeoutError')),16000);
+  const stream=mock?null:request(user,year,signal);
   const autoplay=gesture&&!reduced.matches;
   if(autoplay){track(score[Math.floor(Math.random()*score.length)]);listen()}
   try{
     [data]=await Promise.all([
-      mock?mockData(user,year):request(user,year,AbortSignal.timeout(16000)),
+      mock?mockData(user,year):stream.next().then(first=>first.value),
       new Promise(resolve=>setTimeout(resolve,reduced.matches?0:1450))
     ]);
     isDemo=mock;facts=insights(data);startEdition();
@@ -384,6 +436,7 @@ async function load(mock,gesture) {
     $('#launch').hidden=true;$('#story').hidden=$('#exit').hidden=false;
     document.body.classList.add('in-story');
     profile();show(0);play(autoplay&&!document.hidden);$('#stage').focus();
+    if(stream)completeHistory(stream,signal);
   }catch(error){
     music.pause();scene(-1);
     $('#launch').hidden=true;$('#cover').hidden=false;
@@ -410,6 +463,7 @@ $('#download').onclick=()=>{
   line(format(data.totals.commits)+' commits',760,98);
   line(data.totals.pullRequests+' PRs  /  '+data.totals.issues+' issues  /  '+data.totals.newRepos+' repos nuevos',875,40);
   if(data.sample.incomplete?.some(field=>['commits','pullRequests','issues','newRepos'].includes(field)))line('Recuento parcial de GitHub',955,36);
+  else if(data.sample.complete===false)line('Personalidad basada en '+amount(data.sample.commits,'commit'),955,36);
   const link=document.createElement('a');
   link.download='Wrapped-'+data.user.login+'-'+data.year+'.png';link.href=canvas.toDataURL();link.click();
 };

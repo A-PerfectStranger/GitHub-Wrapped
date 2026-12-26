@@ -231,7 +231,7 @@ footer a{font-size:14px;min-height:32px}
 #galaxia{padding-inline:0}
 #galaxy select{max-width:86%;background:#121931;border:1px solid #82cbfb66;border-radius:32px;padding-inline:16px}
 #galaxy output{padding-inline:16px}
-#galaxy{display:grid;justify-items:center}
+#galaxy{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
 .space{width:100%}
 .sun{border-color:#fff;box-shadow:0 0 12px #fff7c8,0 0 40px #ff882daa,0 0 94px #ff66088c}
 #frase h2{line-height:1.02}

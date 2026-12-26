@@ -58,16 +58,16 @@ export function refrain(phrase,mostCommon=true,turn=0){
     const titles=['Sin estribillo','Versión instrumental','Pausa dramática','Micrófono apagado'];
     const jokes=['Hoy canta el ventilador del portátil.','El teclado se ha pedido un solo.',
       'Hasta el cursor parpadea con intriga.','El mensaje quedó en el camerino.'];
-    return [titles[turn%4],'No hay una frase breve que citar en los títulos de la muestra.',jokes[turn%4]];
+    return [titles[turn%4],'No hay una frase breve que citar en los títulos analizados.',jokes[turn%4]];
   }
   const {text,count}=phrase;
   const quote='«'+text+'»';
   if(count===1){
     const jokes=[aside(text),'Una sola toma. Ni los grupos en directo se atreven a tanto.',
-      'Edición limitada. Solo queda una copia en esta muestra.','Un cameo digno de los créditos finales.',
+      'Edición limitada. Solo queda una copia entre los títulos.','Un cameo digno de los créditos finales.',
       'El público pide otra. Git dice que hasta aquí.','Encontramos la pista oculta del disco.'];
     return [quote,mostCommon?'Las frases elegidas aparecen una sola vez. Ninguna se repitió.':
-      'Esta frase aparece en un solo título de la muestra.',jokes[turn%jokes.length]];
+      'Esta frase aparece en un solo título.',jokes[turn%jokes.length]];
   }
   const hearts=count%3,animals=Math.floor(count/3);
   const octopus=animals?'Un pulpo tiene tres corazones. A uno por título, '+(animals===1?'sale un pulpo':'salen '+amount(animals,'pulpo'))+(hearts?' y te '+(hearts===1?'sobra uno':'sobran dos'):'')+'.':
@@ -77,7 +77,7 @@ export function refrain(phrase,mostCommon=true,turn=0){
     'Primera aparición y '+amount(count-1,'bis','bises')+'. A este paso hay que alquilar un estadio.',
     'Si cada aparición durara un segundo, el coro duraría '+amount(count,'segundo')+'.',
     'El autocompletado ya se la sabe de memoria.'];
-  const frequency=(mostCommon?'Una de las frases más frecuentes. Aparece en ':'Aparece en ')+amount(count,'título')+' de la muestra.';
+  const frequency=(mostCommon?'Una de las frases más frecuentes. Aparece en ':'Aparece en ')+amount(count,'título')+' del historial analizado.';
   return [quote,frequency,jokes[turn%jokes.length]];
 }
 

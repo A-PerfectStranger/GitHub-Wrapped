@@ -22,9 +22,9 @@ export function personality(hours, weekends, sampled, languages, calendar) {
   const bytes = languages.reduce((sum, item) => sum + item.bytes, 0);
   const count = languages.filter(item => item.bytes / bytes > .05).length;
   const streak = longestStreak(calendar).count;
-  if (fraction > .4) return { title: 'Búho nocturno', reason: `${Math.round(fraction * 100)}% de la muestra entre las 22:00 y las 04:59 UTC.` };
-  if (early > .4) return { title: 'Madrugador', reason: `${Math.round(early * 100)}% de la muestra entre las 05:00 y las 09:59 UTC.` };
-  if (weekends / sampled > .45) return { title: 'Maratonista de fines de semana', reason: `${Math.round(weekends / sampled * 100)}% de la muestra en sábado o domingo (UTC).` };
+  if (fraction > .4) return { title: 'Búho nocturno', reason: `${Math.round(fraction * 100)}% de los commits analizados entre las 22:00 y las 04:59 UTC.` };
+  if (early > .4) return { title: 'Madrugador', reason: `${Math.round(early * 100)}% de los commits analizados entre las 05:00 y las 09:59 UTC.` };
+  if (weekends / sampled > .45) return { title: 'Maratonista de fines de semana', reason: `${Math.round(weekends / sampled * 100)}% de los commits analizados en sábado o domingo (UTC).` };
   if (count >= 5) return { title: 'Políglota', reason: `${count} lenguajes superan el 5% de los bytes analizados.` };
   if (streak >= 30) return { title: 'Imparable', reason: `${streak} días seguidos con contribuciones.` };
   return { title: 'Constructor', reason: 'Cada contribución es otra pieza de algo que antes no existía.' };
