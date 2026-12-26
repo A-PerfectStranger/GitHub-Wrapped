@@ -42,7 +42,7 @@ export function phraseSummary(messages){
       return key.includes(other)||other.includes(key);
     }))continue;
     phrases.push({text,count});
-    if(phrases.length===8)break;
+    if(phrases.length===16)break;
   }
   return {phrase:phrases[0]??null,phrases};
 }

@@ -1,16 +1,16 @@
 // One score drives the visuals, soundtrack and accessible navigation.
 export const score = [
   ['resumen','ignicion','Commits',120,'#ff633f'],
-  ['paris','vertigo','Escalones',120,'#ffc660'],
+  ['paris','vertigo','Tus commits en perspectiva',120,'#ffc660'],
   ['equipo','enlace','Colaboración',100,'#caff50'],
   ['linea','racha','Calendario',120,'#c6a7ff'],
-  ['estacion','gravedad','Racha en órbita',120,'#92ceff'],
+  ['estacion','gravedad','Tu racha más larga',120,'#92ceff'],
   ['horario','desvelo','Horas de actividad',80,'#65e5fc'],
   ['finde','domingo','Entre semana y fin de semana',100,'#ff9273'],
   ['lenguajes','prisma','Lenguajes',160,'#ffb75c'],
   ['frase','glifo','Frases de commits',120,'#ff6581'],
   ['identidad','pulso','Personalidad',100,'#ff99ba'],
-  ['planetas','eclipse','Planetas',80,'#eeae73'],
+  ['planetas','eclipse','Repositorios con commits',80,'#eeae73'],
   ['galaxia','orbita','Explorar el universo',120,'#83f4ee'],
   ['balance',null,'Resumen del año',null,'#fdb961']
 ].map(([id,track,label,bpm,color])=>({id,track,label,bpm,color}));
@@ -82,14 +82,51 @@ export function refrain(phrase,mostCommon=true,turn=0){
   return [quote,frequency,jokes[turn%jokes.length]];
 }
 
-export function planets(n,turn=0){
-  if(!n)return ['Sin repos visibles. Hay sitio para el primer planeta.',
-    'El telescopio no encontró repos. Probemos con otra fecha.',
-    'Sin planetas a la vista. La estrella se queda con todo el espacio.'][turn%3];
-  const comparison=n===8?'Empate con los ocho planetas del sistema solar.':n<8?
-    'Te '+(n===7?'falta uno':'faltan '+(8-n))+' para igualar los ocho del sistema solar.':
-    'Tienes '+(n-8)+' más que los ocho del sistema solar.';
-  const finish=['Plutón pide una revisión.','Cada repo es un planeta. Los bugs viajan de polizones.',
-    'Por aquí, hacer un fork es crear un mundo.','En Mercurio el resumen anual llegaría cada 88 días terrestres.'];
-  return comparison+' '+finish[turn%finish.length];
+// The comparison and its illustration always share a motif.
+export const references={
+  paris:['tower','film','book','track'],
+  estacion:['orbit','clock','beat','vinyl'],
+  finde:['piano','chess','guitar','cards'],
+  planetas:['orion','dipper','cross','triangle']
+};
+
+export function comparison(id,motif,n,turn){
+  if(motif==='tower')return [amount(n,'escalón','escalones'),stairs(n,turn)];
+  if(motif==='piano')return [amount(n,'tecla'),piano(n,turn)];
+  if(id==='planetas'){
+    const [name,size]={
+      orion:['el cinturón de Orión',3],dipper:['el Carro de la Osa Mayor',7],
+      cross:['la cruz principal de la Cruz del Sur',4],triangle:['el Triángulo de Verano',3]
+    }[motif];
+    const diff=n-size;
+    const text=!n?'Con '+amount(size,'estrella')+' se dibuja '+name+'. Este año no hay repos con commits visibles.':
+      !diff?'Una por repo. Justo las que forman '+name+'.':
+      'Una por repo. Tienes '+Math.abs(diff)+(diff>0?' más':' menos')+' que las que forman '+name+'.';
+    return [amount(n,'estrella'),text];
+  }
+  if(id==='estacion'){
+    const [value,unit,description]={
+      orbit:[16,'vuelta','a la Tierra en la Estación Espacial Internacional, a unas 16 órbitas por día.'],
+      clock:[2,'vuelta','de la aguja de las horas en un reloj de 12 horas.'],
+      beat:[24*60*120,'pulso','de un metrónomo a 120 pulsos por minuto, sin parar ni para dormir.'],
+      vinyl:[24*60*45,'vuelta','de un vinilo a 45 rpm, sin levantar la aguja.']
+    }[motif];
+    return [amount(n*value,unit),description];
+  }
+  if(motif==='film'){
+    const frames=(n/24).toLocaleString('es-ES',{maximumFractionDigits:2});
+    return [amount(n,'fotograma'),'Un fotograma por commit. A 24 por segundo, tu película dura '+frames+(n===24?' segundo.':' segundos.')];
+  }
+  if(motif==='track'){
+    const kilometers=(n*.4).toLocaleString('es-ES',{maximumFractionDigits:1});
+    return [amount(n,'vuelta'),'Una vuelta por commit en una pista de atletismo de 400 metros. En total, '+kilometers+' km.'];
+  }
+  const [unit,size,group]={
+    book:['página',200,'un libro de 200 páginas'],chess:['casilla',64,'un tablero de ajedrez'],
+    guitar:['cuerda',6,'una guitarra de seis cuerdas'],cards:['carta',52,'una baraja de póquer sin comodines']
+  }[motif];
+  const full=Math.floor(n/size),missing=size-n%size;
+  const progress=!full?'Para completar '+group+' '+(missing===1?'falta una':'faltan '+missing)+'.':
+    'Puedes completar '+group+' '+amount(full,'vez','veces')+(n%size?' y te '+(n%size===1?'sobra una':'sobran '+n%size):'')+'.';
+  return [amount(n,unit),'Una '+unit+' por commit. '+progress];
 }

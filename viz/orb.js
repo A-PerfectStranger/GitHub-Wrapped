@@ -146,10 +146,104 @@ function field(ctx,w,h,t,index,beat,color) {
   ctx.restore();
 }
 
-function world(ctx,w,h,t,id,beat) {
+const constellations={
+  orion:[[-.24,.075],[0,0],[.23,-.09]],
+  dipper:[[-.44,-.08],[-.27,-.06],[-.16,.02],[0,.04],[.08,.19],[.34,.16],[.4,-.05],[0,.04]],
+  cross:[[.02,-.12],[-.14,0],[-.02,.2],[.15,.01],[.02,-.12]],
+  triangle:[[-.3,-.09],[.08,.16],[.28,-.12],[-.3,-.09]]
+};
+
+function dial(ctx,w,h,t,motif){
+  const r=Math.min(w,h)*.46;
+  ctx.translate(w/2,h*.52);ctx.rotate(t*(motif==='clock'?.1:.5));
+  ctx.strokeStyle=palette[3];
+  if(motif==='clock'){
+    for(let i=0;i<60;i++){
+      ctx.rotate(PI/30);ctx.lineWidth=i%5?1:3;
+      ctx.beginPath();ctx.moveTo(0,r);ctx.lineTo(0,r*(i%5?.97:.88));ctx.stroke();
+    }
+  }else{
+    for(let i=0;i<80;i++){
+      ctx.globalAlpha=.12+.1*sin(i*.18);
+      ctx.beginPath();ctx.arc(0,0,r-i*r*.008,0,PI*2);ctx.stroke();
+    }
+    ctx.globalAlpha=.7;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(0,0,r,0,PI*.4);ctx.stroke();
+  }
+}
+
+function margins(ctx,w,h,t,motif){
+  for(let side=0;side<2;side++){
+    if(side){ctx.translate(w,h);ctx.rotate(PI)}
+    const size=Math.min(w*.12,h*.14);
+    ctx.translate(w*.04,-size*(t%1));
+    ctx.strokeStyle=ctx.fillStyle=palette[1];
+    if(motif==='film'){
+      for(let j=0;j<h/size+2;j++){
+        ctx.strokeRect(0,j*size,size,size*.94);
+        for(let i=0;i<6;i++)ctx.fillRect(-size*.19,(j+i/6)*size,size*.1,size*.1);
+      }
+    }else{
+      for(let i=0;i<12;i++){
+        ctx.globalAlpha=.3+.3*cos(i-t);
+        ctx.beginPath();ctx.moveTo(size*i*.08,-size);
+        if(motif==='track')ctx.quadraticCurveTo(size*i*.08,h*.85,w*.5,h*1.05+size*i*.08);
+        else ctx.lineTo(size*.02*i,h*.9+size*.05*i);
+        ctx.stroke();
+      }
+    }
+    ctx.translate(-w*.04,size*(t%1));
+  }
+}
+
+function playBorder(ctx,w,h,t,motif){
+  const size=Math.min(w/8,h*.072);
+  for(let side=0;side<2;side++){
+    if(side){ctx.translate(w,h);ctx.rotate(PI)}
+    if(motif==='guitar'){
+      for(let i=0;i<6;i++){
+        const y=h*.08+i*size*.24;
+        ctx.lineWidth=1+i*.35;ctx.strokeStyle=palette[i];
+        ctx.beginPath();ctx.moveTo(0,y);ctx.quadraticCurveTo(w*.5,y+size*.4*sin(t*5+i),w,y);ctx.stroke();
+      }
+    }else for(let i=0;i<w/size+2;i++){
+      const x=(i-t%2)*size;
+      ctx.fillStyle=palette[i%2];ctx.globalAlpha=.35+.28*cos(t+i*.3);
+      if(motif==='chess')ctx.fillRect(x,h*.05+(i%2)*size,size,size);
+      else{
+        ctx.save();ctx.translate(x,h*.04);ctx.rotate(.22*sin(t+i));
+        ctx.beginPath();ctx.roundRect(0,0,size*.92,size*1.4,4);ctx.fill();ctx.restore();
+      }
+    }
+  }
+}
+
+function world(ctx,w,h,t,motif,beat) {
   const s=Math.min(w,h);
   ctx.save();
-  if(id==='paris'){
+  if(motif in constellations){
+    const path=constellations[motif];
+    ctx.translate(w/2,h*.72);
+    ctx.scale(s*.52,s*.52);
+    ctx.lineWidth=.002;ctx.strokeStyle=palette[2];ctx.beginPath();
+    for(const [x,y] of path)ctx.lineTo(x,y);
+    ctx.stroke();
+    for(const [x,y] of path){
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,.009+beat*.006,0,2*PI);ctx.fill();
+    }
+  }else if(motif==='beat'){
+    const length=s*.23;
+    ctx.translate(w/2,h*.89);ctx.rotate(.7*sin(t*2*PI));
+    ctx.strokeStyle=palette[4];ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-length);ctx.stroke();
+    ctx.fillStyle=palette[4];ctx.fillRect(-10,-length*.8,20,14);
+  }else if(motif==='clock'||motif==='vinyl'){
+    dial(ctx,w,h,t,motif);
+  }else if(motif==='film'||motif==='book'||motif==='track'){
+    margins(ctx,w,h,t,motif);
+  }else if(motif==='chess'||motif==='cards'||motif==='guitar'){
+    playBorder(ctx,w,h,t,motif);
+  }else if(motif==='tower'){
     // An iron lattice in perspective, with a moving elevator on each side.
     for(let side=0;side<2;side++){
       ctx.save();if(side){ctx.translate(w,0);ctx.scale(-1,1)}
@@ -170,38 +264,28 @@ function world(ctx,w,h,t,id,beat) {
       ctx.globalAlpha=1;ctx.fillStyle='#fff3bc';ctx.fillRect(rail(1,lift)-.04,lift,.08,.025);
       ctx.restore();
     }
-  }else if(id==='estacion'||id==='planetas'){
-    const earth=id==='estacion', r=earth?Math.max(w*.85,h*.8):s*.39;
-    const y=earth?h*.75+r+.013*h*sin(t):h*.48;
+  }else if(motif==='orbit'){
+    const r=Math.max(w*.85,h*.8),y=h*.75+r+.013*h*sin(t);
     const halo=ctx.createRadialGradient(w/2,y,r*.8,w/2,y,r+s*.22);
-    const glow=earth?palette[3]:palette[2];
+    const glow=palette[3];
     for(const [p,c] of [[0,'#08142e'],[.38,glow],[.49,'#fff'],[.56,glow],[1,glow+'00']])halo.addColorStop(p,c);
     ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
-    ctx.beginPath();ctx.arc(w/2,y,r,0,PI*2);ctx.fillStyle=earth?'#083f81':'#0c0c12';ctx.fill();
-    if(earth){
-      ctx.save();ctx.clip();
-      for(let i=0;i<420;i++){
-        const x=(i*.618+t*.018)%1*w,dy=s*.25*(i*.723%1);
-        const py=y-Math.sqrt(r*r-(x-w/2)**2)+dy;
-        ctx.fillStyle=i%4?'#6defff38':'#fceeff44';ctx.fillRect(x,py,4+i%53,1.6);
-      }
-      ctx.restore();
-      const x=((t/13+.09)%1)*1.2-.1;
-      ctx.translate(w*x,h*(.72+.38*(x-.5)**2));ctx.rotate(-.36+.2*sin(t));ctx.scale(s/550,s/550);
-      ctx.fillStyle='#edecea';ctx.fillRect(-53,-2,106,4);ctx.fillRect(-8,-15,16,30);
-      for(const dx of [-49,-32,21,38]){
-        ctx.fillStyle='#b0d6ff';ctx.fillRect(dx,-26,11,52);
-        ctx.fillStyle='#2a3cb5';for(let i=0;i<9;i++)ctx.fillRect(dx+1,i*5.6-25,9,4.6);
-      }
-    }else{
-      ctx.translate(w/2,y);ctx.rotate(t*.11);
-      ctx.strokeStyle='#ffcc9a';ctx.lineWidth=2+beat*5;
-      ctx.beginPath();ctx.arc(0,0,r,0,PI*1.1);ctx.stroke();
-      for(let i=0;i<6;i++){
-        ctx.rotate(PI/3);ctx.beginPath();ctx.arc(r,0,4+i*2,0,PI*2);ctx.fillStyle=palette[i];ctx.fill();
-      }
+    ctx.beginPath();ctx.arc(w/2,y,r,0,PI*2);ctx.fillStyle='#083f81';ctx.fill();
+    ctx.save();ctx.clip();
+    for(let i=0;i<420;i++){
+      const x=(i*.618+t*.018)%1*w,dy=s*.25*(i*.723%1);
+      const py=y-Math.sqrt(r*r-(x-w/2)**2)+dy;
+      ctx.fillStyle=i%4?'#6defff38':'#fceeff44';ctx.fillRect(x,py,4+i%53,1.6);
     }
-  }else if(id==='finde'){
+    ctx.restore();
+    const x=((t/13+.09)%1)*1.2-.1;
+    ctx.translate(w*x,h*(.72+.38*(x-.5)**2));ctx.rotate(-.36+.2*sin(t));ctx.scale(s/550,s/550);
+    ctx.fillStyle='#edecea';ctx.fillRect(-53,-2,106,4);ctx.fillRect(-8,-15,16,30);
+    for(const dx of [-49,-32,21,38]){
+      ctx.fillStyle='#b0d6ff';ctx.fillRect(dx,-26,11,52);
+      ctx.fillStyle='#2a3cb5';for(let i=0;i<9;i++)ctx.fillRect(dx+1,i*5.6-25,9,4.6);
+    }
+  }else if(motif==='piano'){
     const unit=Math.max(22,w/29);
     for(let side=0;side<2;side++){
       ctx.save();
@@ -215,7 +299,7 @@ function world(ctx,w,h,t,id,beat) {
       }
       ctx.restore();
     }
-  }else if(id==='frase'){
+  }else if(motif==='frase'){
     for(let i=0;i<8;i++){
       ctx.save();
       if(i%2){ctx.translate(w,0);ctx.scale(-1,1)}
@@ -234,7 +318,7 @@ function world(ctx,w,h,t,id,beat) {
 
 export function visualizer(audio){
   const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d');
-  let index=-1, turn=0, bpm=120, last=0, frame, t=0, frozen=false, pointer=0, drift=0;
+  let motifs={},index=-1, turn=0, bpm=120, last=0, frame, t=0, frozen=false, pointer=0, drift=0;
   function animate(now){
     if(now-last<32){frame=requestAnimationFrame(animate);return}
     draw(now);
@@ -271,9 +355,9 @@ export function visualizer(audio){
       }
     }else{
       const effect={resumen:[0,6,2],equipo:[1,2,5],linea:[2,3,5],horario:[3,5,7],identidad:[6,0,1],
-        balance:[7,7,7],galaxia:[7,7,7],estacion:[7,7,7],planetas:[7,7,7]}[id]?.[variant];
+        balance:[7,7,7],estacion:[7,7,7],planetas:[7,7,7]}[id]?.[variant];
       if(index===-2||effect!==undefined)field(ctx,w,h,time,effect??-2,beat,palette[index%8]);
-      if(['paris','estacion','finde','planetas','frase'].includes(id))world(ctx,w,h,time,id,beat);
+      if(motifs[id]||id==='frase')world(ctx,w,h,time,motifs[id]??id,beat);
     }
     // The galaxy animates its own foreground. Keep the distant stars still.
     if(motion&&id!=='galaxia'&&id!=='balance')frame=requestAnimationFrame(animate);
@@ -282,6 +366,7 @@ export function visualizer(audio){
   for(const [target,event] of [[document,'visibilitychange'],[window,'resize'],[reduced,'change']])target.addEventListener(event,()=>draw());
   document.fonts.ready.then(()=>draw());
   return (next,paused=false,edition)=>{
+    motifs=edition?.motifs??{};
     turn=edition?.turn??0;
     bpm=edition?.tracks[next]?.bpm??120;
     if(next!==index)t=0;
