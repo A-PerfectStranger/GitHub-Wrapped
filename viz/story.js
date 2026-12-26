@@ -11,7 +11,8 @@ export const score = [
   ['frase','glifo','Frases de commits',120,'#ff6581'],
   ['identidad','pulso','Personalidad',100,'#ff99ba'],
   ['planetas','eclipse','Planetas',80,'#eeae73'],
-  ['galaxia','orbita','Explorar el universo',120,'#83f4ee']
+  ['galaxia','orbita','Explorar el universo',120,'#83f4ee'],
+  ['balance',null,'Resumen del año',null,'#fdb961']
 ].map(([id,track,label,bpm,color])=>({id,track,label,bpm,color}));
 
 export function amount(n,one,many=one+'s'){

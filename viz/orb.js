@@ -1,6 +1,8 @@
+import {accent} from './remix.js';
 import {score} from './story.js';
 const { sin, cos, PI } = Math;
-const palette = ['#ff552d','#fe4926','#bc95ff','#ff91bc','#cdff4d','#8165ff','#fcf0ce','#ff812d'];
+const original = ['#ff552d','#fe4926','#bc95ff','#ff91bc','#cdff4d','#8165ff','#fcf0ce','#ff812d'];
+let palette=original;
 const glyphs = ['{}','✳','</>','●','↗','+','#','⌘','_','*','◆','01','⎇','≡','@','>_'];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -73,8 +75,8 @@ function edges(ctx,w,h,t,style,beat) {
     ctx.save();
     if(side){ctx.translate(w,0);ctx.scale(-1,1)}
     if(style===1){
-      for(let i=0;i<92;i++){
-        const f=i/92;
+      for(let i=0;i<62;i++){
+        const f=i/62;
         ctx.beginPath();
         for(let j=0;j<=100;j++){
           const y=j/100;
@@ -105,8 +107,8 @@ function field(ctx,w,h,t,index,beat,color) {
     for(let i=0;i<58;i++){
       const f=i/58;
       ctx.beginPath();
-      for(let j=0;j<=180;j++){
-        const a=PI*j/90;
+      for(let j=0;j<=120;j++){
+        const a=PI*j/60;
         const r=.23+.54*f+.06*sin(5*a+t+f*5)+.036*cos(3*a-t*2)+beat*.015;
         ctx.lineTo(r*cos(a),r*sin(a));
       }
@@ -153,7 +155,7 @@ function world(ctx,w,h,t,id,beat) {
       ctx.save();if(side){ctx.translate(w,0);ctx.scale(-1,1)}
       ctx.translate(w*.036,0);ctx.scale(Math.min(h*.34,w*.21),h);
       const rail=(u,f)=>.08+u*(.05+.93*f**3)+.04*sin(t);
-      ctx.lineWidth=.005;ctx.strokeStyle='#ffaf53';
+      ctx.lineWidth=.005;ctx.strokeStyle=palette[1];
       for(let i=0;i<38;i++){
         const y=i/38,f=(i+1)/38;
         ctx.beginPath();
@@ -172,7 +174,7 @@ function world(ctx,w,h,t,id,beat) {
     const earth=id==='estacion', r=earth?Math.max(w*.85,h*.8):s*.39;
     const y=earth?h*.75+r+.013*h*sin(t):h*.48;
     const halo=ctx.createRadialGradient(w/2,y,r*.8,w/2,y,r+s*.22);
-    const glow=earth?'#268eff':'#ff6c34';
+    const glow=earth?palette[3]:palette[2];
     for(const [p,c] of [[0,'#08142e'],[.38,glow],[.49,'#fff'],[.56,glow],[1,glow+'00']])halo.addColorStop(p,c);
     ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
     ctx.beginPath();ctx.arc(w/2,y,r,0,PI*2);ctx.fillStyle=earth?'#083f81':'#0c0c12';ctx.fill();
@@ -208,7 +210,7 @@ function world(ctx,w,h,t,id,beat) {
       for(const black of [false,true])for(let i=0;i<w/unit+8;i++){
         if(black && [2,6].includes(i%7))continue;
         const k=.5+.5*cos(i*.9+t*2.1);
-        ctx.fillStyle=black?'#0c0c0e':k>.78?'#ff794e':'#ffecd9';
+        ctx.fillStyle=black?'#0c0c0e':k>.78?palette[2]:'#ffecd9';
         ctx.fillRect((i+(black?.72:0))*unit,0,unit*(black?.55:.96),h*(black?.105:.13+.081*k+.02*beat));
       }
       ctx.restore();
@@ -221,7 +223,7 @@ function world(ctx,w,h,t,id,beat) {
       for(let j=0;j<60;j++){
         const f=j/60, x=w*(.055+.35*f+.018*sin(t+i)),y=h*(.03+.13*sin(f*4+i+t*.8)+.135*(i>=4));
         const r=(1-f)*s*.066+1;
-        ctx.fillStyle=i>=4?'#ff648a':'#952649';ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.fill();
+        ctx.fillStyle=i>=4?palette[0]:palette[3]+'aa';ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.fill();
         if(j%5===1){ctx.beginPath();ctx.arc(x,y+r*.65,r*.29,0,2*PI);ctx.fillStyle='#ffbbc6';ctx.fill()}
       }
       ctx.restore();
@@ -233,10 +235,14 @@ function world(ctx,w,h,t,id,beat) {
 export function visualizer(audio){
   const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d');
   let index=-1, turn=0, bpm=120, last=0, frame, t=0, frozen=false, pointer=0, drift=0;
+  function animate(now){
+    if(now-last<32){frame=requestAnimationFrame(animate);return}
+    draw(now);
+  }
   function draw(now=performance.now()){
     cancelAnimationFrame(frame);
     if(document.hidden)return;
-    const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(devicePixelRatio,1.75);
+    const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(devicePixelRatio,1.75,Math.sqrt(2400000/(w*h)));
     if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
       canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
     }
@@ -265,11 +271,12 @@ export function visualizer(audio){
       }
     }else{
       const effect={resumen:[0,6,2],equipo:[1,2,5],linea:[2,3,5],horario:[3,5,7],identidad:[6,0,1],
-        galaxia:[7,7,7],estacion:[7,7,7],planetas:[7,7,7]}[id]?.[variant];
-      if(index===-2||effect!==undefined)field(ctx,w,h,time,effect??-2,beat,score[index]?.color);
+        balance:[7,7,7],galaxia:[7,7,7],estacion:[7,7,7],planetas:[7,7,7]}[id]?.[variant];
+      if(index===-2||effect!==undefined)field(ctx,w,h,time,effect??-2,beat,palette[index%8]);
       if(['paris','estacion','finde','planetas','frase'].includes(id))world(ctx,w,h,time,id,beat);
     }
-    if(motion)frame=requestAnimationFrame(draw);
+    // The galaxy animates its own foreground. Keep the distant stars still.
+    if(motion&&id!=='galaxia'&&id!=='balance')frame=requestAnimationFrame(animate);
   }
   document.addEventListener('pointermove',e=>pointer=e.clientX/innerWidth-.5);
   for(const [target,event] of [[document,'visibilitychange'],[window,'resize'],[reduced,'change']])target.addEventListener(event,()=>draw());
@@ -279,7 +286,12 @@ export function visualizer(audio){
     bpm=edition?.tracks[next]?.bpm??120;
     if(next!==index)t=0;
     index=next;frozen=paused;
-    document.body.style.setProperty('--accent',score[index]?.color||'#ff592f');
+    const theme=edition?.theme;
+    palette=theme?.colors??original;
+    const body=document.body;
+    body.dataset.theme=theme?.name||'';
+    body.style.setProperty('--base',theme?.base||'#0c0c0e');
+    body.style.setProperty('--accent',theme?accent(theme,index):'#ff592f');
     draw();
   };
 }

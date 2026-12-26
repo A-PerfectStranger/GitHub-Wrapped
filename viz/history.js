@@ -31,7 +31,8 @@ export function activity(year){
       messages.push(commit.message.split('\n',1)[0].slice(0,241));
       const key=date.toISOString().slice(0,10);
       days.set(key,(days.get(key)||0)+1);
-      repos.set(name,(repos.get(name)||0)+1);
+      if(!repos.has(name))repos.set(name,[]);
+      repos.get(name).push(sha);
       hours[date.getUTCHours()]++;
       if([0,6].includes(date.getUTCDay()))weekends++;
     }

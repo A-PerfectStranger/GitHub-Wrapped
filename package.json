@@ -1,5 +1,12 @@
 {
   "name": "github-wrapped",
+  "description": "Explora tu año en GitHub con música, estadísticas y una galaxia interactiva de repositorios. Para perfiles y organizaciones públicas.",
+  "homepage": "https://a-perfectstranger.github.io/GitHub-Wrapped/",
+  "license": "MIT",
+  "keywords": [
+    "github-wrapped", "github-api", "github-pages", "year-in-review", "javascript",
+    "canvas", "data-visualization", "github-stats", "interactive-visualization", "open-source"
+  ],
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -7,6 +14,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "repo:about": "node scripts/about.mjs",
     "dev": "node --env-file-if-exists=.env scripts/dev.mjs",
     "test": "node --test",
     "app:setup": "node scripts/setup-app.mjs",

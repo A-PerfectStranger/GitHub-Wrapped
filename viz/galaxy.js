@@ -1,10 +1,11 @@
+import { countLines } from './lines.js';
+import { amount } from './story.js';
 // Light arrives from the right in the texture, then turns towards the avatar.
 function texture(color,index){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=128;
   const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(128,128);
-  ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
-  const rgb=ctx.getImageData(0,0,1,1).data;
+  const rgb=color.slice(1).match(/../g).map(value=>parseInt(value,16));
   for(let i=0;i<128*128;i++){
     const x=(i%128-63.5)/64,y=(Math.floor(i/128)-63.5)/64;
     const z2=1-x*x-y*y;
@@ -22,8 +23,12 @@ function texture(color,index){
   ctx.putImageData(pixels,0,0);
   return canvas;
 }
+// Blend adjacent precomputed spheres instead of tinting every pixel per frame.
+const colors=['#ff7652','#ffd45b','#8bed63','#50ffca','#54bbff','#817bff','#cf82ff','#ff65ac'];
+const sprites=[];
+function sprite(i){return sprites[i]??=texture(colors[i],i)}
 const tau = 2 * Math.PI;
-export function renderGalaxy(container, repos, avatar, sampled, turn=0, selection) {
+export function renderGalaxy(container, repos, avatar, sampled, turn=0, selection, onExplore=()=>{}) {
   const space=document.createElement('div'), surface=document.createElement('canvas');
   const sun=avatar.cloneNode(true);
   sun.removeAttribute('id');sun.className='sun';
@@ -35,27 +40,47 @@ export function renderGalaxy(container, repos, avatar, sampled, turn=0, selectio
     select.hidden=true;output.textContent='No hay repositorios con commits en este periodo.';
     return;
   }
-  repos.forEach(({name},i)=>select.add(new Option(name,i)));
-  let group=-1,sorted,textures;
+  const options=document.createDocumentFragment();
+  options.append(new Option('Elige un repositorio',''));
+  repos.forEach(({name},i)=>options.append(new Option(name,i)));
+  select.append(options);
+  const tooltip=document.createElement('span');
+  tooltip.className='planet-label';
+  tooltip.hidden=true;
+  space.append(tooltip);
+  let group=-1,sorted,controller,selected=-1,pointer,hovered;
   function selectRepo(index) {
-    select.selectedIndex=index;
+    controller?.abort();
+    selected=index;
+    select.selectedIndex=index+1;
     const repo=repos[index];
+    select.title=repo?.name??'Elige un repositorio';
     // Draw at most 60 planets at once, with every repository available in the selector.
-    const start=Math.floor(index/60)*60;
+    const start=index<0?0:Math.floor(index/60)*60;
     if(start!==group){
       group=start;
       sorted=repos.slice(start,start+60).map((repo,i)=>({i:i+start,repo}))
         .sort((a,b)=>(Date.parse(b.repo.lastPushed)||0)-(Date.parse(a.repo.lastPushed)||0));
-      textures=new Map(sorted.map(({i,repo})=>[i,texture(repo.color,i)]));
       setup();
     }
-    output.textContent=repo.commits+(repo.commits===1?' commit':' commits')+(sampled?(repo.commits===1?' analizado':' analizados'):'')+(repo.language==='Sin datos'?'':' · '+repo.language)+
-      (repo.stars==null?'':' · '+repo.stars+(repo.stars===1?' estrella · ':' estrellas · ')+repo.forks+(repo.forks===1?' fork':' forks'));
+    if(!repo){output.replaceChildren();return}
+    const info=document.createElement('span'), lines=document.createElement('strong');
+    info.textContent=[amount(repo.commits,'commit')+(sampled?(repo.commits===1?' analizado':' analizados'):''),
+      repo.language==='Sin datos'?'':repo.language, repo.stars==null?'':amount(repo.stars,'estrella'),
+      repo.forks==null?'':amount(repo.forks,'fork')].filter(Boolean).join(' · ');
+    output.replaceChildren(info,lines);
+    controller=new AbortController();
+    countLines(repo,controller.signal,({additions,deletions,count,done,limited})=>{
+      const total=amount(additions+deletions,'línea')+' (+'+additions.toLocaleString('es-ES')+' / −'+deletions.toLocaleString('es-ES')+')';
+      const state=done?(limited?'Cuota limitada':'Parcial'):'Calculando';
+      lines.textContent=count===repo.commits?total:
+        (count?total+' · ':'')+state+' · '+count+' de '+repo.commits;
+    });
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const ctx=surface.getContext('2d');
-  const max=Math.max(1,...repos.map(r=>r.commits));
-  let width,height,nodes=[],frame,phase=turn%17,last=0,running=false,sky,tilt;
+  const max=repos.reduce((m,r)=>Math.max(m,r.commits),1);
+  let width,height,nodes=[],frame,phase=turn%17,last=0,sky,tilt,sunRadius;
   function setup() {
     width=surface.clientWidth;height=surface.clientHeight;
     if(!width||!height)return;
@@ -64,7 +89,8 @@ export function renderGalaxy(container, repos, avatar, sampled, turn=0, selectio
     const reach=Math.min(width*.424,height*1.52);
     const size=Math.min(width*.04,34,height*.08);
     const limit=height*.5-size-10;
-    const base=Math.min(sun.offsetWidth/2+size+16,limit);
+    sunRadius=sun.offsetWidth/2;
+    const base=Math.min(sunRadius+size+16,limit);
     tilt=(width>height*1.4?.115:.24)*(turn%2?1:-1);
     const maxB=Math.sqrt(Math.max(base**2,limit**2-(reach*Math.sin(tilt))**2));
     nodes=sorted.map(({i,repo},j)=>{
@@ -89,6 +115,11 @@ export function renderGalaxy(container, repos, avatar, sampled, turn=0, selectio
       bg.fillStyle=i%6?'#c8b5ff60':'#ffdeaec2';
       bg.fillRect(r*Math.cos(a),y, .55, .6+i%3*.3);
     }
+    bg.setTransform(scale,0,0,scale,scale*width/2,scale*height/2);
+    bg.strokeStyle=nodes.length>20?'#c6dfff1a':'#c6dfff46';
+    for(const n of nodes){
+      bg.beginPath();bg.ellipse(0,0,n.a,n.b,tilt,0,tau);bg.stroke();
+    }
     draw();
   }
   function draw(){
@@ -96,22 +127,26 @@ export function renderGalaxy(container, repos, avatar, sampled, turn=0, selectio
     ctx.clearRect(0,0,width,height);
     ctx.drawImage(sky,0,0,width,height);
     ctx.save();ctx.translate(width/2,height/2);
-    const sunRadius=sun.offsetWidth/2;
+
     for(let j=0;j<48;j++){
       ctx.beginPath();ctx.strokeStyle=j%4?'#ffbf5988':'#fff4b6';ctx.lineWidth=1.5;
       const a=j*tau/48+phase*.22;
       ctx.arc(0,0,sunRadius+5+4*Math.sin(j*4+phase*3),a,a+.095);ctx.stroke();
     }
-    const selected=select.selectedIndex;
+
     for(const n of nodes){
       const angle=n.angle+phase*n.speed;
       const x=Math.cos(angle)*n.a,y=Math.sin(angle)*n.b;
       n.x=x*Math.cos(tilt)-y*Math.sin(tilt);n.y=x*Math.sin(tilt)+y*Math.cos(tilt);
       n.depth=Math.sin(angle);
-      ctx.beginPath();ctx.ellipse(0,0,n.a,n.b,tilt,0,tau);
-      ctx.strokeStyle=n.i===selected?'#ffeca4a8':nodes.length>20?'#c6dfff1a':'#c6dfff46';ctx.lineWidth=.9;ctx.stroke();
+      const hue=(n.i*3.05+phase*(.52+n.speed))%colors.length;
+      n.color=Math.floor(hue);n.blend=hue-n.color;
+      if(n.i===selected){
+        ctx.beginPath();ctx.ellipse(0,0,n.a,n.b,tilt,0,tau);
+        ctx.strokeStyle='#ffeca4a8';ctx.lineWidth=.9;ctx.stroke();
+      }
       ctx.beginPath();ctx.ellipse(0,0,n.a,n.b,tilt,angle-.33,angle);
-      ctx.strokeStyle=n.repo.color;ctx.lineWidth=1.7;ctx.stroke();
+      ctx.strokeStyle=colors[n.color];ctx.lineWidth=1.7;ctx.stroke();
     }
     const belt=nodes.find(n=>n.i===sorted[Math.floor(nodes.length*.6)].i);
     ctx.save();ctx.rotate(tilt);
@@ -123,17 +158,19 @@ export function renderGalaxy(container, repos, avatar, sampled, turn=0, selectio
     ctx.restore();
     nodes.sort((a,b)=>a.depth-b.depth);
     for(const n of nodes){
-      const {i,x,y,radius,repo}=n;
+      const {i,x,y,radius}=n;
       const r=radius*(1+.16*n.depth);
       ctx.save();ctx.translate(x,y);
       const ring=(start,end)=>{
         for(const f of [1.27,1.39,1.53,1.6]){
           ctx.beginPath();ctx.ellipse(0,0,r*f,r*f*.225,-.38,start,end);
-          ctx.lineWidth=r*.065;ctx.strokeStyle=f===1.39?'#fff9':repo.color+'be';ctx.stroke();
+          ctx.lineWidth=r*.065;ctx.strokeStyle=f===1.39?'#fff9':colors[n.color]+'be';ctx.stroke();
         }
       };
       if(i%3===0)ring(Math.PI,tau);
-      ctx.save();ctx.rotate(Math.atan2(-y,-x));ctx.drawImage(textures.get(i),-r,-r,2*r,2*r);ctx.restore();
+      ctx.save();ctx.rotate(Math.atan2(-y,-x));ctx.drawImage(sprite(n.color),-r,-r,2*r,2*r);
+      ctx.globalAlpha=n.blend;
+      ctx.drawImage(sprite((n.color+1)%colors.length),-r,-r,2*r,2*r);ctx.restore();
       if(i%3===0)ring(0,Math.PI);
       if(i===selected){
         ctx.beginPath();ctx.lineWidth=1.5;ctx.strokeStyle='#fff';
@@ -146,34 +183,56 @@ export function renderGalaxy(container, repos, avatar, sampled, turn=0, selectio
       ctx.restore();
     }
     ctx.restore();
+    if(pointer)inspect();
   }
   function animate(now) {
-    phase+=Math.min(.05,(now-last)/1000);last=now;draw();
+    if(now-last>=32){phase+=Math.min(.08,(now-last)/1000);last=now;draw()}
     frame=requestAnimationFrame(animate);
   }
-  function motion(play=running) {
-    running=play;cancelAnimationFrame(frame);
-    if(running&&!reduced.matches&&!document.hidden)frame=requestAnimationFrame(animate);
+  function motion(){
+    cancelAnimationFrame(frame);
+    if(!reduced.matches&&!document.hidden)frame=requestAnimationFrame(animate);
     else draw();
   }
-  function hit(e){
-    const node=nodes.findLast(n=>Math.hypot(e.offsetX-width/2-n.x,e.offsetY-height/2-n.y)<n.radius+7);
-    surface.style.cursor=node?'pointer':'';
-    if(node){selectRepo(node.i);draw()}
+  function hit({x,y}){
+    return nodes.findLast(n=>Math.hypot(x-width/2-n.x,y-height/2-n.y)<n.radius*(1+.16*n.depth)+7);
   }
-  surface.onpointermove=surface.onclick=hit;
-  select.onchange=()=>{selectRepo(select.selectedIndex);draw()};
-  const resize=new ResizeObserver(setup);resize.observe(surface);
-  const refresh=()=>motion();
+  function inspect(){
+    const node=pointer&&hit(pointer);
+    if(hovered===node)return;
+    hovered=node;
+    surface.style.cursor=node?'pointer':'';
+    tooltip.hidden=!node;
+    if(!node)return;
+    tooltip.textContent=node.repo.name;
+    const margin=tooltip.offsetWidth/2+4;
+    tooltip.style.left=Math.max(margin,Math.min(width-margin,pointer.x))+'px';
+    tooltip.style.top=Math.max(0,pointer.y-tooltip.offsetHeight-18)+'px';
+  }
+  surface.onpointermove=e=>{
+    if(e.pointerType==='touch')return;
+    pointer={x:e.offsetX,y:e.offsetY};inspect();
+  };
+  surface.onpointerleave=()=>{pointer=null;inspect()};
+  surface.onclick=e=>{
+    const node=hit({x:e.offsetX,y:e.offsetY});
+    if(node){onExplore();selectRepo(node.i);draw()}
+  };
+  select.onchange=()=>{onExplore();selectRepo(select.selectedIndex-1);draw()};
+  const resize=new ResizeObserver(()=>{
+    if(width!==surface.clientWidth||height!==surface.clientHeight)setup();
+  });resize.observe(surface);
+  const refresh=motion;
   reduced.addEventListener('change',refresh);
   document.addEventListener('visibilitychange',refresh);
   const previous=repos.findIndex(repo=>repo.name===selection);
-  selectRepo(previous>=0?previous:turn%repos.length);
-  motion(true);
+  selectRepo(previous);
+  motion();
   return {
-    motion,
+    get selection(){return repos[selected]?.name},
     destroy(){
       cancelAnimationFrame(frame);
+      controller?.abort();
       resize.disconnect();
       reduced.removeEventListener('change',refresh);
       document.removeEventListener('visibilitychange',refresh);

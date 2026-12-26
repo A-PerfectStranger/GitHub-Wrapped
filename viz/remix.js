@@ -1,5 +1,14 @@
 import { score, amount } from './story.js';
 
+export const themes=[
+  {name:'marea',base:'#061829',colors:['#61eaff','#68baff','#b9ffeb','#58ffbd','#ffda88','#74eaff','#b5a1ff','#ff9ebc']},
+  {name:'solar',base:'#250e1c',colors:['#ff895f','#ffce67','#ff97ba','#ffaf62','#ff7b93','#ffe0a0','#ff725f','#faa5ee']},
+  {name:'pulso',base:'#130e30',colors:['#c2a2ff','#ff91f2','#86d9ff','#b794ff','#f598ff','#a5bfff','#ffaaca','#d4c8ff']},
+  {name:'selva',base:'#041e1a',colors:['#b6ff63','#67ffbd','#ffe982','#83ffd8','#cbf987','#82f3ff','#ffad79','#9ff48d']}
+];
+export function accent(theme,index){return theme.colors[index%theme.colors.length]}
+export const playlist=score.filter(item=>item.track);
+
 // Keep each edition stable during navigation. Store only a counter and track indices.
 const memory=new Map();
 export function nextEdition(key){
@@ -7,7 +16,7 @@ export function nextEdition(key){
   let previous=memory.get(name);
   try { previous??=JSON.parse(sessionStorage.getItem(name)); } catch {}
   const turn=Number.isSafeInteger(previous?.turn)&&previous.turn>=0?previous.turn+1:Math.floor(Math.random()*100000);
-  const indices=score.map((_,i)=>i);
+  const indices=playlist.map((_,i)=>i);
   const last=previous?.order;
   const valid=Array.isArray(last)&&last.length===indices.length&&indices.every(i=>last.includes(i));
   const order=valid?[...last]:indices;
@@ -19,7 +28,8 @@ export function nextEdition(key){
   const state={turn,order};
   memory.set(name,state);
   try { sessionStorage.setItem(name,JSON.stringify(state)); } catch {}
-  return {turn,tracks:order.map(i=>score[i])};
+  // The closing credits reprise the opening track.
+  return {turn,theme:themes[turn%themes.length],tracks:[...order,order[0]].map(i=>playlist[i])};
 }
 
 export function highlights(data,facts,turn){

@@ -32,12 +32,13 @@ test('No activity is distinct from a midnight peak or zero weekend share',()=>{
   assert.equal(insights(data).top,9);
   assert.equal(insights(data).hour,0);
 });
-test('Demo hourly counts match the sample, independently of annual totals',()=>{
+test('Demo hourly counts and repository counts agree with annual totals',()=>{
   const data=mockData('dev',2025);
   const facts=insights(data);
   assert.equal(facts.sampled,data.sample.commits);
   assert.equal(facts.hour,23);
-  assert.ok(facts.sampled<data.totals.commits);
+  assert.equal(facts.sampled,data.totals.commits);
+  assert.equal(data.repos.reduce((n,r)=>n+r.commits,0),facts.sampled);
 });
 test('Static publication includes twelve different tracks and no server files',async()=>{
   const tracks=files.filter(path=>path.endsWith('.mp3'));

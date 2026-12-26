@@ -12,7 +12,10 @@ test('Every replay moves every track, keeps its tempo and leaves the original sc
   for(let i=0;i<24;i++){
     const next=nextEdition('demo/2025');
     assert.equal(next.turn,last.turn+1);
-    assert.equal(new Set(next.tracks).size,score.length);
+    assert.notEqual(next.theme.name,last.theme.name);
+    assert.equal(next.tracks.length,score.length);
+    assert.equal(new Set(next.tracks).size,12);
+    assert.equal(next.tracks.at(-1),next.tracks[0]);
     assert.ok(next.tracks.every((song,j)=>song!==last.tracks[j]&&score.includes(song)&&song.bpm>0));
     last=next;
   }

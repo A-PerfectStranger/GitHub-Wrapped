@@ -45,6 +45,9 @@ test('Commits after page one change UTC streaks, phrases and the repository rank
   assert.deepEqual(full.phrase,{text:'Prueba final',count:101});
   assert.deepEqual(full.repos.map(r=>r.commits),[101,100]);
   assert.equal(full.repos[0].name,'org/beta');
+  assert.equal(full.repos[0].shas.length,101);
+  assert.equal(first.repos[0].shas.length,100);
+  assert.ok(full.repos[0].shas.includes('200'));
 });
 
 test('A simulated large organization spans all 366 days, exceeds 1,000 results and retains more than 60 repos',async t=>{

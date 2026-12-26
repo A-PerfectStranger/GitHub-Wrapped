@@ -176,8 +176,9 @@ async function snapshot(base,collected,metadata,incomplete,complete,loading,sign
   const {days,repos:counts,hours,messages,weekends}=collected;
   const calendar=[...days].sort().map(([date,count])=>({date,count}));
   const languages=new Map(),missing=[...incomplete];
-  const sorted=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-  const repos=await Promise.all(sorted.map(async ([name,commits],i)=>{
+  const sorted=[...counts].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
+  const repos=await Promise.all(sorted.map(async ([name,shas],i)=>{
+    const commits=shas.length;
     if(i<8&&!metadata.has(name)){
       const timeout=AbortSignal.timeout(5000);
       try{metadata.set(name,await github('/repos/'+name,signal?AbortSignal.any([signal,timeout]):timeout))}
@@ -190,7 +191,7 @@ async function snapshot(base,collected,metadata,incomplete,complete,loading,sign
       const entry=languages.get(language)||{name:language,color,commits:0};
       entry.commits+=commits;languages.set(language,entry);
     }
-    return {name,commits,stars:info?.stargazers_count,forks:info?.forks_count,language:language||'Sin datos',color,lastPushed:info?.pushed_at};
+    return {name,commits,shas:shas.slice(),stars:info?.stargazers_count,forks:info?.forks_count,language:language||'Sin datos',color,lastPushed:info?.pushed_at};
   }));
   const ranked=[...languages.values()].sort((a,b)=>b.commits-a.commits);
   return {

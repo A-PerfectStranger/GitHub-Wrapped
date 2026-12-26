@@ -74,6 +74,7 @@ async function collect(user, year) {
           if(batch.length<100)break;
           if(before===local.size){partial=true;break}
         }
+        repo.shas=[...local];
         if(local.size)repo.commits=local.size;
       }catch(error){
         if(error.status===429)throw error;
