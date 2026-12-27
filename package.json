@@ -1,24 +1,43 @@
 {
   "name": "github-wrapped",
-  "description": "Explora tu año en GitHub con música, estadísticas y una galaxia interactiva de repositorios. Para perfiles y organizaciones públicas.",
+  "version": "1.0.0",
+  "description": "Turn any public GitHub year into an interactive 13-slide musical story with commit stats, streaks, and a repository galaxy. Works for users and organizations — zero dependencies.",
   "homepage": "https://a-perfectstranger.github.io/GitHub-Wrapped/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/A-PerfectStranger/GitHub-Wrapped.git"
+  },
+  "bugs": {
+    "url": "https://github.com/A-PerfectStranger/GitHub-Wrapped/issues"
+  },
   "license": "MIT",
   "keywords": [
-    "github-wrapped", "github-api", "github-pages", "year-in-review", "javascript",
-    "canvas", "data-visualization", "github-stats", "interactive-visualization", "open-source"
+    "github-wrapped",
+    "github-api",
+    "github-pages",
+    "year-in-review",
+    "javascript",
+    "canvas",
+    "data-visualization",
+    "github-stats",
+    "interactive-visualization",
+    "open-source"
   ],
-  "version": "1.0.0",
-  "private": true,
   "type": "module",
+  "bin": {
+    "github-wrapped": "./bin/github-wrapped.mjs"
+  },
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "repo:about": "node scripts/about.mjs",
+    "start": "node bin/github-wrapped.mjs",
     "dev": "node --env-file-if-exists=.env scripts/dev.mjs",
     "test": "node --test",
+    "pages": "node scripts/pages.mjs",
+    "build:release": "node scripts/build-release.mjs",
+    "repo:about": "node scripts/about.mjs",
     "app:setup": "node scripts/setup-app.mjs",
-    "app:connect": "node scripts/connect-app.mjs",
-    "pages": "node scripts/pages.mjs"
+    "app:connect": "node scripts/connect-app.mjs"
   }
 }

@@ -1,0 +1,113 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Verify tests before release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+
+  build-executables:
+    name: Build ${{ matrix.asset }}
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: github-wrapped-linux-x64
+          - os: ubuntu-24.04-arm
+            asset: github-wrapped-linux-arm64
+          - os: macos-14
+            asset: github-wrapped-macos-arm64
+          - os: windows-latest
+            asset: github-wrapped-win-x64.exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build standalone SEA executable
+        run: node scripts/build-release.mjs --out "${{ matrix.asset }}"
+
+      - name: Smoke test executable
+        shell: bash
+        run: |
+          "./dist/${{ matrix.asset }}" --version
+          "./dist/${{ matrix.asset }}" --help
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
+  build-static:
+    name: Package static bundle
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build portable static archive
+        run: |
+          npm run pages
+          mkdir -p dist
+          tar -czf dist/github-wrapped-static.tar.gz -C _site .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: github-wrapped-static
+          path: dist/github-wrapped-static.tar.gz
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-executables, build-static]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-assets
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+          else
+            gh release create "$RELEASE_TAG" release-assets/* \
+              --title "GitHub Wrapped ${RELEASE_TAG}" \
+              --generate-notes
+          fi

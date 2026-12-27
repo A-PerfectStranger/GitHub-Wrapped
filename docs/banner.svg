@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="GitHub Wrapped — Hear your year in code">
+  <defs>
+    <radialGradient id="nebula-left" cx="15%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#ff552d" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#bc95ff" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0c0c0e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebula-right" cx="85%" cy="45%" r="46%">
+      <stop offset="0%" stop-color="#83f4ee" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#ff91bc" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#0c0c0e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="orbit-a" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff552d"/>
+      <stop offset="40%" stop-color="#ffc660"/>
+      <stop offset="75%" stop-color="#ff91bc"/>
+      <stop offset="100%" stop-color="#bc95ff"/>
+    </linearGradient>
+    <linearGradient id="orbit-b" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#83f4ee"/>
+      <stop offset="50%" stop-color="#cdff4d"/>
+      <stop offset="100%" stop-color="#bc95ff"/>
+    </linearGradient>
+    <clipPath id="frame">
+      <rect width="1280" height="380" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <!-- Obsidian background -->
+    <rect width="1280" height="380" fill="#0c0c0e"/>
+    <rect width="1280" height="380" fill="url(#nebula-left)"/>
+    <rect width="1280" height="380" fill="url(#nebula-right)"/>
+
+    <!-- Subtle starfield -->
+    <g fill="#ffffff">
+      <circle cx="92" cy="54" r="1.4" opacity="0.55"/>
+      <circle cx="176" cy="96" r="1" opacity="0.35"/>
+      <circle cx="242" cy="44" r="1.8" opacity="0.5"/>
+      <circle cx="326" cy="312" r="1.2" opacity="0.45"/>
+      <circle cx="412" cy="62" r="1" opacity="0.3"/>
+      <circle cx="520" cy="336" r="1.4" opacity="0.4"/>
+      <circle cx="754" cy="48" r="1.2" opacity="0.4"/>
+      <circle cx="848" cy="326" r="1.6" opacity="0.5"/>
+      <circle cx="944" cy="72" r="1.1" opacity="0.4"/>
+      <circle cx="1032" cy="332" r="1.4" opacity="0.5"/>
+      <circle cx="1126" cy="52" r="1.8" opacity="0.6"/>
+      <circle cx="1204" cy="116" r="1.2" opacity="0.4"/>
+      <circle cx="1180" cy="318" r="1.5" opacity="0.45"/>
+      <circle cx="64" cy="300" r="1.3" opacity="0.4"/>
+      <circle cx="614" cy="36" r="1.1" opacity="0.35"/>
+      <circle cx="690" cy="348" r="1.2" opacity="0.35"/>
+    </g>
+
+    <!-- Left geometric Wrapped mosaic tiles -->
+    <g transform="translate(-26, -12) rotate(-14 140 190)" opacity="0.92">
+      <rect x="28" y="24" width="52" height="52" rx="6" fill="#ff552d" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="80" y="24" width="52" height="52" rx="6" fill="#ffc660" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="132" y="24" width="52" height="52" rx="6" fill="#bc95ff" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="54" y="76" width="52" height="52" rx="6" fill="#cdff4d" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="106" y="76" width="52" height="52" rx="6" fill="#ff91bc" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="158" y="76" width="52" height="52" rx="6" fill="#fcf0ce" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="34" y="128" width="52" height="52" rx="6" fill="#8165ff" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="86" y="128" width="52" height="52" rx="6" fill="#ff812d" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="138" y="128" width="52" height="52" rx="6" fill="#83f4ee" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="60" y="180" width="52" height="52" rx="6" fill="#ff91bc" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="112" y="180" width="52" height="52" rx="6" fill="#ffc660" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="22" y="232" width="52" height="52" rx="6" fill="#cdff4d" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="74" y="232" width="52" height="52" rx="6" fill="#ff552d" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="126" y="232" width="52" height="52" rx="6" fill="#bc95ff" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="48" y="284" width="52" height="52" rx="6" fill="#fcf0ce" stroke="#0c0c0e" stroke-width="3"/>
+      <rect x="100" y="284" width="52" height="52" rx="6" fill="#8165ff" stroke="#0c0c0e" stroke-width="3"/>
+      <!-- Glyphs on tiles -->
+      <text x="80" y="109" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="700" fill="#0c0c0e">{}</text>
+      <text x="184" y="109" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="700" fill="#0c0c0e">*</text>
+      <text x="164" y="161" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" fill="#0c0c0e">&lt;/&gt;</text>
+      <text x="138" y="213" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="700" fill="#0c0c0e">@</text>
+      <text x="100" y="265" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="700" fill="#0c0c0e">#</text>
+    </g>
+
+    <!-- Right orbital repository galaxy illustration -->
+    <g transform="translate(1148, 190) scale(0.82)">
+      <ellipse cx="0" cy="0" rx="145" ry="54" transform="rotate(-24)" fill="none" stroke="url(#orbit-a)" stroke-width="2.4" opacity="0.78"/>
+      <ellipse cx="0" cy="0" rx="108" ry="40" transform="rotate(18)" fill="none" stroke="url(#orbit-b)" stroke-width="2" stroke-dasharray="5 6" opacity="0.72"/>
+      <ellipse cx="0" cy="0" rx="70" ry="26" transform="rotate(-10)" fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.5"/>
+      <!-- Core sun -->
+      <circle cx="0" cy="0" r="24" fill="#ff552d" opacity="0.22"/>
+      <circle cx="0" cy="0" r="14" fill="#fcf0ce"/>
+      <circle cx="0" cy="0" r="7" fill="#ff552d"/>
+      <!-- Orbiting repo stars -->
+      <g>
+        <circle cx="-116" cy="46" r="11" fill="#ffc660" opacity="0.25"/>
+        <circle cx="-116" cy="46" r="5.5" fill="#ffc660"/>
+      </g>
+      <g>
+        <circle cx="104" cy="-42" r="13" fill="#83f4ee" opacity="0.25"/>
+        <circle cx="104" cy="-42" r="6" fill="#83f4ee"/>
+      </g>
+      <g>
+        <circle cx="-72" cy="-54" r="9" fill="#ff91bc" opacity="0.28"/>
+        <circle cx="-72" cy="-54" r="4.5" fill="#ff91bc"/>
+      </g>
+      <g>
+        <circle cx="82" cy="52" r="10" fill="#cdff4d" opacity="0.25"/>
+        <circle cx="82" cy="52" r="5" fill="#cdff4d"/>
+      </g>
+      <g>
+        <circle cx="18" cy="-78" r="8" fill="#bc95ff" opacity="0.28"/>
+        <circle cx="18" cy="-78" r="4" fill="#bc95ff"/>
+      </g>
+    </g>
+
+    <!-- Center identity & typography -->
+    <g transform="translate(640, 0)">
+      <!-- Main Wordmark + Coral 8-point Spark -->
+      <text x="-34" y="192" text-anchor="middle" font-family="'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="74" font-weight="800" letter-spacing="-2.2" fill="#ffffff">GitHub Wrapped</text>
+      <g transform="translate(296, 166)" stroke="#ff552d" stroke-width="7.5" stroke-linecap="round">
+        <path d="M0-20v40M-20 0h40M-14.2-14.2l28.4 28.4M14.2-14.2l-28.4 28.4"/>
+      </g>
+
+      <!-- Tagline -->
+      <text x="0" y="248" text-anchor="middle" font-family="'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="400" fill="#c7c5d1">Turn any public GitHub year into a 13-slide musical story &amp; repo galaxy</text>
+    </g>
+
+    <!-- Subtle border -->
+    <rect x="1" y="1" width="1278" height="378" rx="23" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
+  </g>
+</svg>

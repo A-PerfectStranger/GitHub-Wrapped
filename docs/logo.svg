@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="GitHub Wrapped logo">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#1d1826"/>
+      <stop offset="100%" stop-color="#0c0c0e"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff552d"/>
+      <stop offset="45%" stop-color="#ffc660"/>
+      <stop offset="80%" stop-color="#ff91bc"/>
+      <stop offset="100%" stop-color="#bc95ff"/>
+    </linearGradient>
+    <linearGradient id="ring2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#83f4ee" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#cdff4d" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <rect x="2" y="2" width="124" height="124" rx="26" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="2"/>
+  <ellipse cx="64" cy="64" rx="46" ry="20" transform="rotate(-28 64 64)" fill="none" stroke="url(#ring)" stroke-width="3.2" stroke-linecap="round"/>
+  <ellipse cx="64" cy="64" rx="42" ry="17" transform="rotate(24 64 64)" fill="none" stroke="url(#ring2)" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round"/>
+  <g transform="translate(64 64)" stroke="#ff552d" stroke-width="8.5" stroke-linecap="round">
+    <path d="M0-24v48M-24 0h48M-17-17l34 34M17-17l-34 34"/>
+  </g>
+  <circle cx="64" cy="64" r="7" fill="#fcf0ce"/>
+  <circle cx="99" cy="45" r="5.5" fill="#ffc660"/>
+  <circle cx="29" cy="83" r="4.5" fill="#83f4ee"/>
+  <circle cx="96" cy="86" r="3.5" fill="#cdff4d"/>
+  <circle cx="34" cy="36" r="3" fill="#ff91bc"/>
+</svg>
