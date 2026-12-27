@@ -6,7 +6,8 @@ import { files } from '../scripts/files.mjs';
 
 // Check production on main after publishing. Other branches test the local build.
 const main=process.env.GITHUB_REPOSITORY?.toLowerCase()==='a-perfectstranger/github-wrapped'
-  && process.env.GITHUB_REF==='refs/heads/main' && process.env.GITHUB_EVENT_NAME==='push';
+  && process.env.GITHUB_REF==='refs/heads/main' && process.env.GITHUB_EVENT_NAME==='push'
+  && process.platform==='linux';
 const base=new URL('https://a-perfectstranger.github.io/GitHub-Wrapped/');
 
 if(!main && process.env.CHECK_PAGES!=='1'){
