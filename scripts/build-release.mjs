@@ -198,13 +198,12 @@ async function buildBinary(targetPath) {
     execFileSync('codesign', ['--remove-signature', outBin], { stdio: 'inherit' });
   }
 
-  const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
   const postjectArgs = [
     '--yes', 'postject', outBin, 'NODE_SEA_BLOB', blobPath,
     '--sentinel-fuse', 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2'
   ];
   if (process.platform === 'darwin') postjectArgs.push('--macho-segment-name', 'NODE_SEA');
-  execFileSync(npxCmd, postjectArgs, { stdio: 'inherit' });
+  execFileSync('npx', postjectArgs, { stdio: 'inherit', shell: process.platform === 'win32' });
 
   if (process.platform === 'darwin') {
     execFileSync('codesign', ['--sign', '-', outBin], { stdio: 'inherit' });
