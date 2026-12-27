@@ -37,7 +37,7 @@ jobs:
             asset: github-wrapped-linux-x64
           - os: ubuntu-24.04-arm
             asset: github-wrapped-linux-arm64
-          - os: macos-14
+          - os: macos-latest
             asset: github-wrapped-macos-arm64
           - os: windows-latest
             asset: github-wrapped-win-x64.exe
