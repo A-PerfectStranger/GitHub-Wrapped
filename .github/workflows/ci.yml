@@ -1,14 +1,43 @@
 name: Checks
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
 permissions:
   contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['22']
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: npm test
-      - run: node --check app.js && node --check api/wrapped.js && node --check viz/galaxy.js && node --check viz/wordcloud.js && node --check viz/timeline.js && node --check scripts/dev.mjs
+          node-version: ${{ matrix.node }}
+
+      - name: Syntax check all JavaScript modules
+        shell: bash
+        run: |
+          for f in app.js api/*.js viz/*.js scripts/*.mjs bin/*.mjs test/*.js; do
+            node --check "$f"
+          done
+
+      - name: Run automated test suite
+        run: npm test
+
+      - name: Verify static GitHub Pages build
+        run: |
+          npm run pages
+          node -e "import('./scripts/files.mjs').then(async ({files}) => { const {access} = await import('node:fs/promises'); for (const f of [...files, '.nojekyll']) await access('_site/' + f); console.log('Verified', files.length, 'static assets'); })"
+
+      - name: Verify standalone SEA bundle generation
+        run: node scripts/build-release.mjs --bundle-only && node --check dist/sea-entry.cjs
